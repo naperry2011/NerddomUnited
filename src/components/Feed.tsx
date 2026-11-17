@@ -18,19 +18,29 @@ type Row = {
   title: string | null;
   body: string;
   image_path: string | null;
+  pinned: boolean;
   user_id: string;
   created_at: string;
   profiles: { display_name: string; avatar_path: string | null } | null;
 };
 type Item = Row & { replies: number; fans: string[] };
 
-const fields = "id, channel, title, body, image_path, user_id, created_at, profiles!threads_user_id_fkey(display_name, avatar_path)";
+const fields =
+  "id, channel, title, body, image_path, pinned, user_id, created_at, profiles!threads_user_id_fkey(display_name, avatar_path)";
 const channels: Channel[] = ["gaming", "anime", "tabletop", "offtopic"];
 const field = "w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
 const PAGE = 20;
 
-async function fetchFeed(options: { limit: number; userId?: string; id?: number; before?: string }): Promise<Item[]> {
-  let query = supabase.from("threads").select(fields).order("created_at", { ascending: false }).limit(options.limit);
+async function fetchFeed(options: {
+  limit: number;
+  userId?: string;
+  id?: number;
+  before?: string;
+  pinnedFirst?: boolean;
+}): Promise<Item[]> {
+  let query = supabase.from("threads").select(fields);
+  if (options.pinnedFirst) query = query.order("pinned", { ascending: false });
+  query = query.order("created_at", { ascending: false }).limit(options.limit);
   if (options.userId) query = query.eq("user_id", options.userId);
   if (options.id) query = query.eq("id", options.id);
   if (options.before) query = query.lt("created_at", options.before);
@@ -70,7 +80,7 @@ export function Feed({ limit, userId, composer }: { limit?: number; userId?: str
   const size = limit ?? PAGE;
 
   const load = useCallback(async () => {
-    const first = await fetchFeed({ limit: size, userId });
+    const first = await fetchFeed({ limit: size, userId, pinnedFirst: !userId });
     setItems(first);
     setMore(!limit && first.length === size);
   }, [limit, size, userId]);
@@ -84,7 +94,8 @@ export function Feed({ limit, userId, composer }: { limit?: number; userId?: str
     const last = items?.at(-1);
     if (!last) return;
     const next = await fetchFeed({ limit: size, userId, before: last.created_at });
-    setItems([...(items ?? []), ...next]);
+    const have = new Set(items?.map((i) => i.id));
+    setItems([...(items ?? []), ...next.filter((i) => !have.has(i.id))]);
     setMore(next.length === size);
   };
 
@@ -186,6 +197,11 @@ function FeedPost({
     onChange(await toggleGg(item, member.id));
   };
 
+  const pin = async () => {
+    const { error } = await supabase.from("threads").update({ pinned: !item.pinned }).eq("id", item.id);
+    if (!error) onChange({ ...item, pinned: !item.pinned });
+  };
+
   const remove = async () => {
     if (!window.confirm("Remove this post for good?")) return;
     const { error } = await supabase.from("threads").delete().eq("id", item.id);
@@ -204,7 +220,8 @@ function FeedPost({
           </Link>
           <p className="text-sm text-dim">{ago(item.created_at)}</p>
         </div>
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
+          {item.pinned && <span className="text-sm font-semibold text-butter">Pinned</span>}
           <Chip channel={item.channel} />
         </div>
       </div>
@@ -240,6 +257,11 @@ function FeedPost({
           {member && !mine && (
             <button type="button" className="text-link text-sm" onClick={onBlock}>
               Block
+            </button>
+          )}
+          {member?.role === "admin" && (
+            <button type="button" className="text-link text-sm" onClick={pin}>
+              {item.pinned ? "Unpin" : "Pin"}
             </button>
           )}
           {canRemove && (
@@ -295,7 +317,9 @@ function Composer({ member, onPosted }: { member: Member; onPosted: () => void }
       choose(null);
       onPosted();
     } catch {
-      setError("That did not post. Check the photo is a JPG, PNG or WebP and try again.");
+      setError(
+        "That did not post. Check the photo is a JPG, PNG or WebP and try again. A suspended account cannot post.",
+      );
     }
     setBusy(false);
   };

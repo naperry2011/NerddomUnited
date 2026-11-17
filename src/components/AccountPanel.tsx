@@ -131,9 +131,19 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
   const [avatar, setAvatar] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [suspended, setSuspended] = useState<{ ends_at: string; reason: string } | null>(null);
 
   useEffect(() => {
     let live = true;
+    supabase
+      .from("suspensions")
+      .select("ends_at, reason")
+      .eq("user_id", id)
+      .gt("ends_at", new Date().toISOString())
+      .maybeSingle()
+      .then(({ data }) => {
+        if (live) setSuspended(data ?? null);
+      });
     supabase
       .from("profiles")
       .select("bio, favorites, avatar_path")
@@ -197,7 +207,20 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
             Open the staff desk
           </Link>
         )}
+        {role === "admin" && (
+          <Link href="/admin" className="text-link">
+            Open the command center
+          </Link>
+        )}
       </p>
+
+      {suspended && (
+        <p className="mt-5 rounded-lg border border-peach/60 bg-room px-4 py-3 text-peach" role="status">
+          Your account cannot post until{" "}
+          {new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric" }).format(new Date(suspended.ends_at))}.
+          {suspended.reason && ` Reason: ${suspended.reason}`}
+        </p>
+      )}
 
       <form onSubmit={save} className="mt-7 grid gap-5">
         <label className="btn-soft cursor-pointer justify-self-start">

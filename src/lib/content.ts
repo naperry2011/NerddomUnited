@@ -196,6 +196,23 @@ async function fetchNewFaces(): Promise<Face[]> {
   return data.map((p) => ({ id: p.id, name: p.display_name, avatar: p.avatar_path }));
 }
 
+export type Announcement = { id: number; body: string; link: string | null };
+
+async function fetchAnnouncement(): Promise<Announcement | null> {
+  "use cache";
+  cacheLife("minutes");
+
+  const { data, error } = await db
+    .from("announcements")
+    .select("id, body, link")
+    .eq("active", true)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  // This runs for every page, so a failure here must never take the site down.
+  if (error) return null;
+  return (data[0] as Announcement | undefined) ?? null;
+}
+
 // Failures are thrown inside the cached loaders so they are never cached, and
 // caught here so a database outage shows empty sections instead of an error page.
 async function safe<T>(load: () => Promise<T>, fallback: T, what: string): Promise<T> {
@@ -214,6 +231,7 @@ export const getCampaigns = () => safe(fetchCampaigns, [], "Campaigns");
 export const getPoll = () => safe(fetchPoll, null, "Poll");
 export const getPulse = () => safe(fetchPulse, { members: 0, postsThisWeek: 0, next: null }, "Pulse");
 export const getNewFaces = () => safe(fetchNewFaces, [], "New faces");
+export const getAnnouncement = () => safe(fetchAnnouncement, null, "Announcement");
 
 export const getPost = async (slug: string) => (await getPosts()).find((p) => p.slug === slug);
 export const getTitle = async (slug: string) => (await getTitles()).find((t) => t.slug === slug);

@@ -50,11 +50,20 @@ export function Welcome() {
 
   if (!member) return <p className="text-dim">One moment...</p>;
 
-  const finish = async (to: string) => {
+  // welcome_step records how far each member got, for the admin's funnel.
+  const finish = async (to: string, completed = false) => {
     await supabase.from("profiles").update({ onboarded_at: new Date().toISOString() }).eq("id", member.id);
+    if (completed) await supabase.from("profiles").update({ welcome_step: 4 }).eq("id", member.id);
     router.push(to);
   };
-  const next = () => setStep((s) => s + 1);
+  const next = () => {
+    supabase
+      .from("profiles")
+      .update({ welcome_step: step + 1 })
+      .eq("id", member.id)
+      .then(() => {});
+    setStep(step + 1);
+  };
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -79,7 +88,7 @@ export function Welcome() {
       {step === 0 && <Hello member={member} onNext={next} />}
       {step === 1 && <MakeItYours member={member} picked={picked} setPicked={setPicked} onNext={next} />}
       {step === 2 && <JumpIn member={member} picked={picked} onNext={next} />}
-      {step === 3 && <SayHi member={member} picked={picked} onDone={finish} />}
+      {step === 3 && <SayHi member={member} picked={picked} onDone={(to) => finish(to, true)} />}
     </div>
   );
 }

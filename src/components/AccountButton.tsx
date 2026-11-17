@@ -9,6 +9,14 @@ export function AccountButton({ className }: { className?: string }) {
 
   return (
     <div className={`flex items-center gap-1 ${className ?? ""}`}>
+      {member && member.role !== "member" && (
+        <Link
+          href={member.role === "admin" ? "/admin" : "/staff"}
+          className="rounded-lg px-3 py-2 font-semibold text-butter transition-colors hover:bg-card"
+        >
+          {member.role === "admin" ? "Admin" : "Staff"}
+        </Link>
+      )}
       {member && (
         <button
           type="button"

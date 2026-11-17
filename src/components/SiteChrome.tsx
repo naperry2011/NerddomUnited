@@ -1,6 +1,8 @@
+import { getAnnouncement } from "@/lib/content";
 import { gameArtEnabled } from "@/lib/igdb";
 import Link from "next/link";
 import { AccountButton } from "./AccountButton";
+import { AnnouncementBar } from "./AnnouncementBar";
 
 const nav = [
   { href: "/news", label: "News" },
@@ -9,9 +11,12 @@ const nav = [
   { href: "/community", label: "Community" },
 ];
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  const announcement = await getAnnouncement();
+
   return (
     <header className="border-b border-card-edge/60">
+      {announcement && <AnnouncementBar key={announcement.id} {...announcement} />}
       <p className="bg-room px-5 py-1.5 text-center text-sm text-dim">
         Preview build. News posts, reviews and events are sample content. Accounts and the feed are real.
       </p>
