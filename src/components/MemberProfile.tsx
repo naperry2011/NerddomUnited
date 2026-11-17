@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { channelLabel, type Channel } from "@/lib/data";
+import { isFoundingMember } from "@/lib/founding";
 import { supabase } from "@/lib/supabase";
 import { useMember } from "@/lib/useMember";
 import { Feed } from "./Feed";
@@ -14,6 +16,7 @@ type Profile = {
   bio: string;
   favorites: string;
   avatar_path: string | null;
+  worlds: Channel[] | null;
   created_at: string;
 };
 type Rating = { score: number; title_slug: string; titles: { name: string } | null };
@@ -30,7 +33,7 @@ export function MemberProfile({ id }: { id: string }) {
     let live = true;
     supabase
       .from("profiles")
-      .select("id, display_name, role, bio, favorites, avatar_path, created_at")
+      .select("id, display_name, role, bio, favorites, avatar_path, worlds, created_at")
       .eq("id", id)
       .maybeSingle()
       .then(({ data }) => {
@@ -74,8 +77,18 @@ export function MemberProfile({ id }: { id: string }) {
           <h1 className="display text-4xl sm:text-6xl">{profile.display_name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-4 text-dim">
             {profile.role !== "member" && <span className="chip">{profile.role === "admin" ? "Admin" : "Staff"}</span>}
+            {isFoundingMember(profile.created_at) && <span className="chip ch-offtopic">Founding member</span>}
             Joined {joined}
           </p>
+          {!!profile.worlds?.length && (
+            <p className="mt-2 flex flex-wrap gap-4">
+              {profile.worlds.map((w) => (
+                <span key={w} className={`chip ch-${w}`}>
+                  {channelLabel[w]}
+                </span>
+              ))}
+            </p>
+          )}
         </div>
         <div className="ml-auto">
           {mine ? (

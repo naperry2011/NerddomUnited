@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
@@ -10,6 +11,7 @@ import { Avatar } from "./social";
 const field = "mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
 
 export function AccountPanel() {
+  const router = useRouter();
   const { member, ready } = useMember();
   const [mode, setMode] = useState<"join" | "login">("join");
   const [name, setName] = useState("");
@@ -47,7 +49,13 @@ export function AccountPanel() {
     setBusy(false);
   };
 
-  if (!ready) return <p className="text-dim">Checking who you are...</p>;
+  // First time in: new members go through the welcome before the settings form.
+  const fresh = !!member && !member.onboarded;
+  useEffect(() => {
+    if (fresh) router.replace("/welcome");
+  }, [fresh, router]);
+
+  if (!ready || fresh) return <p className="text-dim">Checking who you are...</p>;
 
   if (member) return <SignedIn key={member.id} id={member.id} name={member.name} role={member.role} />;
 

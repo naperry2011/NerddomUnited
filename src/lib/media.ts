@@ -1,6 +1,8 @@
 import { supabase } from "./supabase";
 
-export const mediaUrl = (path: string) => supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+// Public bucket, so the link is a plain URL and works on the server too.
+export const mediaUrl = (path: string) =>
+  `${process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, "")}/storage/v1/object/public/media/${path}`;
 
 // Photos are shrunk in the browser before upload: faster on phones and far
 // kinder to the storage allowance than raw camera files.

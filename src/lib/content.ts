@@ -141,6 +141,61 @@ async function fetchPoll(): Promise<PollInfo | null> {
   return (data[0] as PollInfo | undefined) ?? null;
 }
 
+export type Pulse = { members: number; postsThisWeek: number; next: { title: string; when: string } | null };
+export type Face = { id: string; name: string; avatar: string | null };
+
+function until(iso: string) {
+  const hours = (new Date(iso).getTime() - Date.now()) / 3600000;
+  if (hours < 1) return "starting now";
+  if (hours < 24) return `in ${Math.round(hours)} ${Math.round(hours) === 1 ? "hour" : "hours"}`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
+async function fetchPulse(): Promise<Pulse> {
+  "use cache";
+  cacheLife("minutes");
+
+  const now = Date.now();
+  const [members, posts, next] = await Promise.all([
+    db.from("profiles").select("id", { count: "exact", head: true }),
+    db
+      .from("threads")
+      .select("id", { count: "exact", head: true })
+      .gte("created_at", new Date(now - 7 * 24 * 3600000).toISOString()),
+    db
+      .from("events")
+      .select("title, starts_at")
+      .eq("published", true)
+      .gte("starts_at", new Date(now).toISOString())
+      .order("starts_at")
+      .limit(1),
+  ]);
+  if (members.error) throw new Error(members.error.message);
+  if (posts.error) throw new Error(posts.error.message);
+  if (next.error) throw new Error(next.error.message);
+
+  const event = next.data[0];
+  return {
+    members: members.count ?? 0,
+    postsThisWeek: posts.count ?? 0,
+    next: event ? { title: event.title, when: until(event.starts_at) } : null,
+  };
+}
+
+async function fetchNewFaces(): Promise<Face[]> {
+  "use cache";
+  cacheLife("minutes");
+
+  const { data, error } = await db
+    .from("profiles")
+    .select("id, display_name, avatar_path")
+    .order("created_at", { ascending: false })
+    .limit(8);
+  if (error) throw new Error(error.message);
+  return data.map((p) => ({ id: p.id, name: p.display_name, avatar: p.avatar_path }));
+}
+
 // Failures are thrown inside the cached loaders so they are never cached, and
 // caught here so a database outage shows empty sections instead of an error page.
 async function safe<T>(load: () => Promise<T>, fallback: T, what: string): Promise<T> {
@@ -157,6 +212,8 @@ export const getTitles = () => safe(fetchTitles, [], "Titles");
 export const getEvents = () => safe(fetchEvents, [], "Events");
 export const getCampaigns = () => safe(fetchCampaigns, [], "Campaigns");
 export const getPoll = () => safe(fetchPoll, null, "Poll");
+export const getPulse = () => safe(fetchPulse, { members: 0, postsThisWeek: 0, next: null }, "Pulse");
+export const getNewFaces = () => safe(fetchNewFaces, [], "New faces");
 
 export const getPost = async (slug: string) => (await getPosts()).find((p) => p.slug === slug);
 export const getTitle = async (slug: string) => (await getTitles()).find((t) => t.slug === slug);

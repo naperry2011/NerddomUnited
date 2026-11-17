@@ -2,13 +2,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { Chip, EventCard, PostCard, Scores, TitleCard } from "@/components/cards";
 import { Cover } from "@/components/Cover";
-import { Seal } from "@/components/Seal";
-import { SealStage } from "@/components/SealStage";
+import { Feed } from "@/components/Feed";
+import { HeroActions, MemberWelcome, VisitorOnly } from "@/components/HomeAudience";
 import { Poll } from "@/components/Poll";
 import { RateIt } from "@/components/RateIt";
+import { Seal } from "@/components/Seal";
+import { SealStage } from "@/components/SealStage";
+import { Avatar } from "@/components/social";
 import { getArt } from "@/lib/art";
-import { Feed } from "@/components/Feed";
-import { getEvents, getPoll, getPosts, getTitles } from "@/lib/content";
+import { getEvents, getNewFaces, getPoll, getPosts, getPulse, getTitles } from "@/lib/content";
 
 function SectionHead({ title, href, link }: { title: string; href?: string; link?: string }) {
   return (
@@ -24,12 +26,14 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
 }
 
 export default async function Home() {
-  const [art, ranked, posts, events, poll] = await Promise.all([
+  const [art, ranked, posts, events, poll, pulse, faces] = await Promise.all([
     getArt(),
     getTitles(),
     getPosts(),
     getEvents(),
     getPoll(),
+    getPulse(),
+    getNewFaces(),
   ]);
   const featured = ranked.find((t) => art[t.slug]?.banner) ?? ranked.at(0);
   const featuredArt = featured && art[featured.slug];
@@ -37,6 +41,15 @@ export default async function Home() {
   const lead = posts.at(0);
   const restPosts = posts.slice(1);
   const pick = ranked.find((t) => t.channel === "gaming") ?? ranked.at(0);
+
+  // Only numbers worth showing: a pulse reading "1 member" helps nobody.
+  const stats = [
+    pulse.members >= 5 ? { value: String(pulse.members), label: "members" } : null,
+    pulse.postsThisWeek >= 1
+      ? { value: String(pulse.postsThisWeek), label: pulse.postsThisWeek === 1 ? "post this week" : "posts this week" }
+      : null,
+    pulse.next ? { value: pulse.next.title, label: pulse.next.when } : null,
+  ].filter((s) => s !== null);
 
   return (
     <main>
@@ -48,56 +61,84 @@ export default async function Home() {
             <span className="text-peach">We respawn together.</span>
           </h1>
           <p className="mt-7 max-w-xl text-xl leading-relaxed text-dim sm:text-2xl">
-            Gaming, anime and tabletop news, scored by the people who actually play it, watch it and
-            roll for it.
+            A home for people who game, watch anime and roll dice. Our own feed, our own scores, our own game nights.
+            No ads, no algorithm.
           </p>
-          <div className="mt-9 flex flex-wrap gap-4">
-            <Link href="/ratings" className="btn-main">
-              See the ratings
-            </Link>
-            <Link href="/news" className="btn-soft">
-              Read the latest
-            </Link>
-          </div>
+          <HeroActions />
+          {stats.length > 0 && (
+            <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
+              {stats.map((s) => (
+                <div key={s.label}>
+                  <dd className="score text-2xl text-ink">{s.value}</dd>
+                  <dt className="text-dim">{s.label}</dt>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
         <SealStage className="mx-auto w-full max-w-[24rem] lg:max-w-none">
           <Seal />
         </SealStage>
       </section>
 
+      <MemberWelcome />
+
+      {faces.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
+          <h2 className="text-lg text-dim">Just joined. Say hi.</h2>
+          <ul className="mt-4 flex flex-wrap gap-3">
+            {faces.map((f) => (
+              <li key={f.id}>
+                <Link href={`/members/${f.id}`} className="card lift flex items-center gap-3 py-2 pl-2 pr-4">
+                  <Avatar name={f.name} path={f.avatar} />
+                  <span className="font-semibold">{f.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {featured && (
-      <section className="mx-auto max-w-6xl px-5 sm:px-8">
-        <Link
-          href={`/ratings/${featured.slug}`}
-          className={`card lift ch-${featured.channel} relative block overflow-hidden`}
-        >
-          <Cover
-            title={featured.name}
-            channel={featured.channel}
-            src={featuredArt?.banner}
-            sizes="(min-width: 1152px) 1088px, 100vw"
-            className="h-56 w-full sm:h-80"
-            priority
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-night via-night/70 to-transparent" />
-          <div className="relative -mt-28 flex flex-wrap items-end justify-between gap-6 p-6 sm:-mt-36 sm:p-10">
-            <div className="max-w-2xl">
-              <p className="text-dim">Top rated right now</p>
-              <h2 className="display mt-1 text-3xl sm:text-5xl">{featured.name}</h2>
-              <p className="mt-3 text-lg text-ink">{featured.verdict}</p>
+        <section className="mx-auto max-w-6xl px-5 sm:px-8">
+          <Link
+            href={`/ratings/${featured.slug}`}
+            className={`card lift ch-${featured.channel} relative block overflow-hidden`}
+          >
+            <Cover
+              title={featured.name}
+              channel={featured.channel}
+              src={featuredArt?.banner}
+              sizes="(min-width: 1152px) 1088px, 100vw"
+              className="h-56 w-full sm:h-80"
+              priority
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-night via-night/70 to-transparent" />
+            <div className="relative -mt-28 flex flex-wrap items-end justify-between gap-6 p-6 sm:-mt-36 sm:p-10">
+              <div className="max-w-2xl">
+                <p className="text-dim">Top rated right now</p>
+                <h2 className="display mt-1 text-3xl sm:text-5xl">{featured.name}</h2>
+                <p className="mt-3 text-lg text-ink">{featured.verdict}</p>
+              </div>
+              <Scores staff={featured.staff} community={featured.community} size="lg" />
             </div>
-            <Scores staff={featured.staff} community={featured.community} size="lg" />
-          </div>
-        </Link>
-      </section>
+          </Link>
+        </section>
       )}
 
       <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
-        <SectionHead title="High scores" href="/ratings" link="All ratings" />
-        <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-6">
-          {trending.map((t) => (
-            <TitleCard key={t.slug} title={t} art={art[t.slug]} />
-          ))}
+        <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+          <div>
+            <SectionHead title="People are talking" href="/community" link="Open the feed" />
+            <Feed limit={3} />
+          </div>
+          <aside className="card self-start p-7 lg:mt-24">
+            <h3 className="display text-2xl">On Discord</h3>
+            <p className="mt-3 leading-relaxed text-dim">
+              Voice chat, game night and the watch parties all happen in the server. A live count of
+              who is online shows here once the Discord connection is set up.
+            </p>
+          </aside>
         </div>
       </section>
 
@@ -106,6 +147,15 @@ export default async function Home() {
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           {poll && <Poll poll={poll} />}
           {pick && <RateIt slug={pick.slug} title={pick.name} kind={pick.kind} />}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
+        <SectionHead title="High scores" href="/ratings" link="All ratings" />
+        <div className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-6">
+          {trending.map((t) => (
+            <TitleCard key={t.slug} title={t} art={art[t.slug]} />
+          ))}
         </div>
       </section>
 
@@ -132,22 +182,6 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
-          <div>
-            <SectionHead title="People are talking" href="/community" link="Open the feed" />
-            <Feed limit={3} />
-          </div>
-          <aside className="card self-start p-7 lg:mt-24">
-            <h3 className="display text-2xl">On Discord</h3>
-            <p className="mt-3 leading-relaxed text-dim">
-              Voice chat, game night and the watch parties all happen in the server. A live count of
-              who is online shows here once the Discord connection is set up.
-            </p>
-          </aside>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-5 pt-20 sm:px-8">
         <SectionHead title="Next on the calendar" href="/events" link="All events" />
         <div className="mt-8 grid gap-6 md:grid-cols-3">
           {events.slice(0, 3).map((e) => (
@@ -156,29 +190,51 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="join" className="scroll-mt-8 px-5 pt-20 sm:px-8">
-        <div className="card mx-auto grid max-w-6xl items-center gap-10 p-8 sm:p-12 md:grid-cols-[auto_1fr]">
-          <Image
-            src="/brand/nu-seal.jpg"
-            alt="The Nerddom United seal embossed in metal"
-            width={650}
-            height={650}
-            className="mx-auto w-56 rounded-full border-2 border-card-edge sm:w-64"
-          />
-          <div>
-            <h2 className="display text-5xl sm:text-7xl">
-              Player two, <span className="text-mint">press start.</span>
-            </h2>
-            <p className="mt-6 max-w-xl text-xl leading-relaxed text-dim">
-              This is our own house now. Make an account to rate, vote, comment and save your seat at
-              events. Voice chat and game night still happen on Discord.
+      <VisitorOnly>
+        {/* Draft wording for Perry to edit. */}
+        <section className="mx-auto max-w-3xl px-5 pt-24 sm:px-8">
+          <h2 className="display text-4xl sm:text-5xl">Why we built this</h2>
+          <div className="prose mt-6">
+            <p>
+              Nerddom United started as a Facebook group, and it outgrew the place. We wanted somewhere that belongs
+              to us: no ads wedged between our posts, no algorithm deciding who sees what, and nobody&apos;s rules but
+              our own.
             </p>
-            <Link href="/account" className="btn-main mt-7">
-              Create your account
-            </Link>
+            <p>
+              So we built it. Rate what you play and watch. Argue about it. Find a squad, find a table, show up on
+              game night. Post the clip, the screenshot, the character sheet.
+            </p>
+            <p>
+              If something here could be better, tell me and we will make it better. This is your house too.
+            </p>
           </div>
-        </div>
-      </section>
+          <p className="display mt-6 text-2xl">Perry</p>
+        </section>
+
+        <section id="join" className="scroll-mt-8 px-5 pt-16 sm:px-8">
+          <div className="card mx-auto grid max-w-6xl items-center gap-10 p-8 sm:p-12 md:grid-cols-[auto_1fr]">
+            <Image
+              src="/brand/nu-seal.jpg"
+              alt="The Nerddom United seal embossed in metal"
+              width={650}
+              height={650}
+              className="mx-auto w-56 rounded-full border-2 border-card-edge sm:w-64"
+            />
+            <div>
+              <h2 className="display text-5xl sm:text-7xl">
+                Player two, <span className="text-mint">press start.</span>
+              </h2>
+              <p className="mt-6 max-w-xl text-xl leading-relaxed text-dim">
+                Make an account to post, rate, vote and save your seat at events. It takes a minute, and the crew
+                will know you walked in.
+              </p>
+              <Link href="/account" className="btn-main mt-7">
+                Create your account
+              </Link>
+            </div>
+          </div>
+        </section>
+      </VisitorOnly>
     </main>
   );
 }

@@ -4,7 +4,13 @@ import type { User } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
-export type Member = { id: string; name: string; role: "member" | "staff" | "admin" };
+export type Member = {
+  id: string;
+  name: string;
+  role: "member" | "staff" | "admin";
+  joined: string | null;
+  onboarded: boolean;
+};
 
 export function useMember() {
   const [member, setMember] = useState<Member | null>(null);
@@ -20,9 +26,20 @@ export function useMember() {
         setReady(true);
         return;
       }
-      const { data } = await supabase.from("profiles").select("display_name, role").eq("id", user.id).maybeSingle();
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("display_name, role, created_at, onboarded_at")
+        .eq("id", user.id)
+        .maybeSingle();
       if (!live) return;
-      setMember({ id: user.id, name: data?.display_name ?? "Member", role: data?.role ?? "member" });
+      // If the lookup fails, nobody gets pushed into the welcome flow by mistake.
+      setMember({
+        id: user.id,
+        name: data?.display_name ?? user.user_metadata?.display_name ?? "Member",
+        role: data?.role ?? "member",
+        joined: data?.created_at ?? null,
+        onboarded: error ? true : !!data?.onboarded_at,
+      });
       setReady(true);
     };
 
