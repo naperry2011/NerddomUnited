@@ -3,6 +3,7 @@ import { gameArtEnabled } from "@/lib/igdb";
 import Link from "next/link";
 import { AccountButton } from "./AccountButton";
 import { AnnouncementBar } from "./AnnouncementBar";
+import { Character } from "./Character";
 
 const nav = [
   { href: "/news", label: "News" },
@@ -51,12 +52,16 @@ export async function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="mt-10 border-t border-card-edge">
-      <div className="dedication mx-auto max-w-2xl px-5 pb-4 pt-14 text-center sm:px-8">
-        <p className="dedication-name">For Jordan Wright</p>
-        <p className="dedication-line">
-          Our brother, our friend, and the one who gave Nerddom its symbol. Lost, but never forgotten. Every time it
-          lights up, it lights up for him.
-        </p>
+      {/* Jordan's own character stands with his dedication, and nowhere else on the site. */}
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-x-8 gap-y-4 px-5 pb-4 pt-14 text-center sm:flex-row sm:px-8 sm:text-left">
+        <Character who="panda" className="w-36 sm:w-44" />
+        <div className="dedication">
+          <p className="dedication-name">For Jordan Wright</p>
+          <p className="dedication-line">
+            Our brother, our friend, and the one who gave Nerddom its symbol. Lost, but never forgotten. Every time
+            it lights up, it lights up for him.
+          </p>
+        </div>
       </div>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-dim sm:px-8">
         <p className="display text-xl text-ink">Nerddom United</p>

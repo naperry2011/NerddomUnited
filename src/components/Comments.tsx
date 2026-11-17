@@ -120,7 +120,7 @@ export function Comments({
             const name = c.profiles?.display_name ?? "Member";
             const mine = member?.id === c.user_id;
             return (
-              <li key={c.id} className="card flex gap-4 p-5">
+              <li key={c.id} className="card bubble flex gap-4 p-5">
                 <Avatar name={name} path={c.profiles?.avatar_path} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-dim">

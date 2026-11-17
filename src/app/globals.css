@@ -1,16 +1,21 @@
 @import "tailwindcss";
 
+/* Late night: dusk colors, soft corners, handwritten labels, film grain.
+   A room with the lamp on at 1 AM. */
 :root {
-  --night: #110f20;
-  --room: #18152e;
-  --card: #1f1b3a;
-  --card-edge: #322c57;
-  --ink: #efecf8;
-  --dim: #a39dc0;
-  --lavender: #b3a4f2;
-  --peach: #f0a88e;
-  --mint: #8dd3ba;
-  --butter: #e6cd94;
+  --night: #2b2439;
+  --room: #231d30;
+  --card: #382f4b;
+  --card-edge: #5b4e72;
+  --line: #f3e4d2;
+  --ink: #f3e4d2;
+  --dim: #b9a9c2;
+  --lavender: #aab4f0;
+  --peach: #f4b77e;
+  --mint: #a8d8b9;
+  --butter: #ffd9a8;
+  --rose: #f0959b;
+  --shade: rgb(16 12 28 / 0.45);
 }
 
 @theme inline {
@@ -35,12 +40,7 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(46rem 34rem at 88% 4rem, rgb(240 168 142 / 0.13), transparent 65%),
-    radial-gradient(44rem 36rem at 8% 18rem, rgb(179 164 242 / 0.14), transparent 65%),
-    radial-gradient(40rem 30rem at 60% 70rem, rgb(141 211 186 / 0.07), transparent 65%),
-    var(--night);
-  background-repeat: no-repeat;
+  background: url("/grain.svg"), var(--night);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
 }
@@ -58,9 +58,14 @@ body {
 
 .display {
   font-family: var(--font-heading), sans-serif;
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+/* The sky behind the top of the home page: night down to the last of the sunset. */
+.dusk {
+  background: url("/grain.svg"), linear-gradient(180deg, #2b2439 0%, #57406a 54%, #c9796a 122%);
 }
 
 /* The seal draws itself once (rings, lettering, then the NU), then settles
@@ -175,7 +180,9 @@ body:has(.console) .public-chrome {
 
 .console .card {
   background: #151329;
+  border: 1px solid #322c57;
   border-radius: 0.75rem;
+  box-shadow: none;
 }
 
 .console .display {
@@ -199,42 +206,56 @@ button:disabled {
 
 /* Channel colors: one hue per kind of content. */
 .ch-gaming { --ch: var(--lavender); }
-.ch-anime { --ch: var(--peach); }
+.ch-anime { --ch: var(--rose); }
 .ch-tabletop { --ch: var(--mint); }
 .ch-offtopic { --ch: var(--butter); }
 
+/* Labels are handwritten, like a note stuck on the thing they describe. */
 .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--ch, var(--lavender));
-  font-weight: 600;
-  font-size: 0.875rem;
-  letter-spacing: 0.01em;
+  display: inline-block;
+  color: var(--ch, var(--peach));
+  font-family: var(--font-hand), cursive;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-2deg);
 }
 
-.chip::before {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 999px;
-  background: currentColor;
-}
-
+/* Panels: a drawn edge and a hard shadow, no glow. */
 .card {
-  background: color-mix(in srgb, var(--card) 88%, transparent);
-  border: 1px solid var(--card-edge);
+  background: url("/grain.svg"), var(--card);
+  border: 2px solid var(--line);
   border-radius: 1rem;
+  box-shadow: 6px 7px 0 var(--shade);
 }
 
 .lift {
-  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
 .lift:hover {
-  transform: translateY(-4px);
-  border-color: var(--ch, var(--lavender));
-  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--ch, var(--lavender)) 70%, transparent);
+  transform: translate(-2px, -3px);
+  box-shadow: 9px 11px 0 var(--shade);
+}
+
+/* Replies read as speech. */
+.bubble {
+  position: relative;
+  border-radius: 1.5rem;
+  box-shadow: none;
+}
+
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: 2rem;
+  top: -0.6rem;
+  width: 1rem;
+  height: 1rem;
+  border-left: 2px solid var(--line);
+  border-top: 2px solid var(--line);
+  background: var(--card);
+  transform: skewX(-22deg) rotate(45deg);
 }
 
 .btn-main,
@@ -242,45 +263,44 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.85rem 1.5rem;
-  border-radius: 0.75rem;
-  font-weight: 600;
+  padding: 0.75rem 1.5rem;
+  border: 2px solid var(--night);
+  border-radius: 999px;
+  font-weight: 700;
   font-size: 1rem;
-  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+  color: var(--night);
+  box-shadow: 4px 5px 0 var(--shade);
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
 }
 
 .btn-main {
   background: var(--peach);
-  color: var(--night);
-  box-shadow: 0 10px 30px -10px rgb(255 184 161 / 0.8);
 }
 
 .btn-main:hover {
-  transform: translateY(-3px);
-  background: #f6baa4;
-  box-shadow: 0 16px 36px -10px rgb(255 184 161 / 0.9);
+  background: var(--butter);
 }
 
 .btn-soft {
-  background: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--card-edge);
+  background: var(--line);
 }
 
+.btn-main:hover,
 .btn-soft:hover {
-  transform: translateY(-3px);
-  border-color: var(--lavender);
+  transform: translate(-1px, -2px);
+  box-shadow: 6px 8px 0 var(--shade);
 }
 
 .btn-main:active,
 .btn-soft:active {
-  transform: translateY(0) scale(0.98);
+  transform: translate(3px, 4px);
+  box-shadow: 1px 1px 0 var(--shade);
 }
 
 .score {
   font-family: var(--font-heading), sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -293,8 +313,8 @@ button:disabled {
   gap: 1rem;
   overflow: hidden;
   padding: 0.85rem 1.1rem;
-  border-radius: 0.75rem;
-  border: 1px solid var(--card-edge);
+  border-radius: 0.9rem;
+  border: 2px solid var(--card-edge);
   background: var(--room);
   text-align: left;
   font-weight: 600;
@@ -302,7 +322,7 @@ button:disabled {
 }
 
 .poll-option:hover {
-  border-color: var(--lavender);
+  border-color: var(--line);
   transform: translateX(4px);
 }
 
@@ -313,34 +333,34 @@ button:disabled {
 .poll-bar {
   position: absolute;
   inset: 0 auto 0 0;
-  background: rgb(201 184 255 / 0.22);
+  background: rgb(170 180 240 / 0.24);
   transition: width 500ms ease;
 }
 
 .poll-option[aria-pressed="true"] .poll-bar {
-  background: rgb(255 184 161 / 0.3);
+  background: rgb(244 183 126 / 0.34);
 }
 
 .rate-dot {
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 0.6rem;
-  border: 1px solid var(--card-edge);
+  border-radius: 999px;
+  border: 2px solid var(--card-edge);
   background: var(--room);
   color: var(--dim);
-  font-weight: 600;
+  font-weight: 700;
   font-size: 0.9rem;
   transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
 }
 
 .rate-dot:hover {
   transform: translateY(-2px);
-  border-color: var(--mint);
+  border-color: var(--peach);
 }
 
 .rate-dot[data-on="true"] {
-  background: var(--mint);
-  border-color: var(--mint);
+  background: var(--peach);
+  border-color: var(--night);
   color: var(--night);
 }
 
@@ -350,33 +370,34 @@ button:disabled {
   align-items: flex-end;
   padding: 1rem;
   background:
-    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ch, var(--lavender)) 55%, transparent), transparent 70%),
-    linear-gradient(160deg, var(--card-edge), var(--room));
+    url("/grain.svg"),
+    linear-gradient(160deg, color-mix(in srgb, var(--ch, var(--lavender)) 45%, var(--card)), var(--room));
   color: var(--ink);
   font-family: var(--font-heading), sans-serif;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
 }
 
 .tab {
-  padding: 0.5rem 1rem;
-  border-radius: 0.6rem;
-  border: 1px solid var(--card-edge);
+  padding: 0.45rem 1.1rem;
+  border-radius: 999px;
+  border: 2px solid var(--card-edge);
   color: var(--dim);
-  font-weight: 600;
+  font-weight: 700;
   transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
 }
 
 .tab:hover {
   color: var(--ink);
-  border-color: var(--lavender);
+  border-color: var(--line);
 }
 
 .tab[aria-pressed="true"] {
-  background: var(--lavender);
-  border-color: var(--lavender);
+  background: var(--peach);
+  border-color: var(--night);
   color: var(--night);
+  box-shadow: 3px 3px 0 var(--shade);
 }
 
 .prose p {
@@ -403,6 +424,13 @@ button:disabled {
   text-decoration-color: currentColor;
 }
 
+/* Inputs sit a little darker than the panel they are on. */
+input,
+textarea,
+select {
+  accent-color: var(--peach);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .seal-draw { animation: none; stroke-dashoffset: 0; }
@@ -416,6 +444,8 @@ button:disabled {
   .lift:hover,
   .btn-main:hover,
   .btn-soft:hover,
+  .btn-main:active,
+  .btn-soft:active,
   .poll-option:hover,
   .rate-dot:hover {
     transform: none;

@@ -177,7 +177,7 @@ function MakeItYours({
 
   return (
     <section className="mt-10">
-      <StepHead who="panda" title="Make it yours">
+      <StepHead who="cat" title="Make it yours">
         So the crew knows who just walked in. All of it can be changed later.
       </StepHead>
 
@@ -375,7 +375,7 @@ function SayHi({ member, picked, onDone }: { member: Member; picked: World[]; on
 
   return (
     <section className="mt-10">
-      <StepHead who="cat" title="Say hi">
+      <StepHead who="captain" title="Say hi">
         Finish the sentence and post it to the feed. The crew will find you, and a GG or two usually follows.
       </StepHead>
       <textarea

@@ -1,12 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Hanken_Grotesk, Sora } from "next/font/google";
+import { Caveat, Cormorant_Garamond, Hanken_Grotesk, Zen_Maru_Gothic } from "next/font/google";
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { Dialogs } from "@/components/Dialogs";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
-const heading = Sora({
+const heading = Zen_Maru_Gothic({
   variable: "--font-heading",
+  subsets: ["latin"],
+  weight: ["700", "900"],
+});
+
+const hand = Caveat({
+  variable: "--font-hand",
   subsets: ["latin"],
 });
 
@@ -30,7 +36,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#110f20",
+  themeColor: "#2b2439",
   viewportFit: "cover",
 };
 
@@ -38,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${heading.variable} ${body.variable} ${memorial.variable} antialiased`}
+      className={`${heading.variable} ${body.variable} ${memorial.variable} ${hand.variable} antialiased`}
     >
       <body className="min-h-screen overflow-x-hidden pb-16 sm:pb-0">
         <Dialogs>

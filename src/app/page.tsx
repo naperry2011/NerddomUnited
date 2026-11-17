@@ -8,6 +8,7 @@ import { Poll } from "@/components/Poll";
 import { RateIt } from "@/components/RateIt";
 import { Seal } from "@/components/Seal";
 import { SealStage } from "@/components/SealStage";
+import { Character } from "@/components/Character";
 import { Avatar } from "@/components/social";
 import { getArt } from "@/lib/art";
 import { getEvents, getNewFaces, getPoll, getPosts, getPulse, getTitles } from "@/lib/content";
@@ -52,14 +53,15 @@ export default async function Home() {
 
   return (
     <main>
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-14 pt-12 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pb-20 lg:pt-16">
+      <div className="dusk">
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pb-24 pt-12 sm:px-8 lg:grid-cols-[1.15fr_0.85fr] lg:pb-28 lg:pt-16">
         <div>
           <h1 className="display text-[clamp(3rem,8vw,6.25rem)]">
             We die together.
             <br />
-            <span className="text-peach">We respawn together.</span>
+            <span className="text-butter">We respawn together.</span>
           </h1>
-          <p className="mt-7 max-w-xl text-xl leading-relaxed text-dim sm:text-2xl">
+          <p className="mt-7 max-w-xl text-xl leading-relaxed text-ink/85 sm:text-2xl">
             A home for people who game, watch anime and roll dice. Our own feed, our own scores, our own game nights.
             No ads, no algorithm.
           </p>
@@ -85,12 +87,15 @@ export default async function Home() {
           <Seal />
         </SealStage>
       </section>
+      </div>
 
-      <MemberWelcome />
+      <div className="-mt-12">
+        <MemberWelcome />
+      </div>
 
       {faces.length > 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-12 sm:px-8">
-          <h2 className="text-lg text-dim">Just joined. Say hi.</h2>
+        <section className="mx-auto max-w-6xl px-5 pb-12 pt-14 sm:px-8">
+          <h2 className="chip !text-2xl">Just joined. Say hi.</h2>
           <ul className="mt-4 flex flex-wrap gap-3">
             {faces.map((f) => (
               <li key={f.id}>
@@ -137,12 +142,20 @@ export default async function Home() {
             <SectionHead title="People are talking" href="/community" link="Open the feed" />
             <Feed limit={3} />
           </div>
-          <aside className="card self-start p-7 lg:mt-24">
-            <h3 className="display text-2xl">On Discord</h3>
+          <aside className="card self-start overflow-hidden lg:mt-24">
+            <div className="flex items-end justify-center gap-1 px-6 pt-6">
+              <Character who="captain" className="w-1/3" />
+              <Character who="cat" className="w-1/4" />
+              <Character who="wolf" className="w-1/3" />
+            </div>
+            <div className="p-7 pt-4">
+            <p className="chip">The crew</p>
+            <h3 className="display mt-1 text-2xl">On Discord</h3>
             <p className="mt-3 leading-relaxed text-dim">
               Voice chat, game night and the watch parties all happen in the server. A live count of
               who is online shows here once the Discord connection is set up.
             </p>
+            </div>
           </aside>
         </div>
       </section>

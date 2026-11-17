@@ -11,13 +11,13 @@ const cast = {
 
 export type Who = keyof typeof cast;
 
-// Several of the characters are drawn in black, so each stands in a pale
-// light to stay readable on the dark page.
+// Several of the characters are drawn in black, so each stands in a warm
+// lamp light to stay readable on the dark page.
 export function Character({ who, className = "" }: { who: Who; className?: string }) {
   return (
     <div
       className={`shrink-0 ${className}`}
-      style={{ background: "radial-gradient(closest-side, rgb(226 219 255 / 0.5), transparent)" }}
+      style={{ background: "radial-gradient(closest-side, rgb(243 228 210 / 0.9), rgb(243 228 210 / 0.5) 55%, transparent 82%)" }}
     >
       <Image
         src={`/characters/${who}.webp`}
