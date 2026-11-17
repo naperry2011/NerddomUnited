@@ -16,7 +16,7 @@ Our feed, our scores, our game nights. No ads. No algorithm.
 ![Next.js](https://img.shields.io/badge/Next.js-16.4-aab4f0?style=for-the-badge&labelColor=2b2439)
 ![React](https://img.shields.io/badge/React-19-aab4f0?style=for-the-badge&labelColor=2b2439)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres%20%2B%20Auth-a8d8b9?style=for-the-badge&labelColor=2b2439)
-![Flutter](https://img.shields.io/badge/Flutter%20app-up%20next-ffd9a8?style=for-the-badge&labelColor=2b2439)
+[![Android app](https://img.shields.io/badge/Android%20app-Flutter-ffd9a8?style=for-the-badge&labelColor=2b2439)](https://github.com/naperry2011/NerddomUnitedApp)
 
 </div>
 
@@ -37,6 +37,7 @@ project is built around it.
 
 - [Why this exists](#why-this-exists)
 - [A look around](#a-look-around)
+- [The phone app](#the-phone-app)
 - [What members can do](#what-members-can-do)
 - [Running the community](#running-the-community)
 - [How it is built](#how-it-is-built)
@@ -56,8 +57,8 @@ Nerddom United started as a Facebook group and outgrew it. The crew wanted a pla
 to the people in it: no ads wedged between posts, nobody else's algorithm deciding who sees
 what, and nobody's rules but our own.
 
-So we built one. It is a website today, and a phone app next. Both run on the same accounts and
-the same data, so a rating made on a phone shows up on the site, and the other way round.
+So we built one. It is a website and a phone app. Both run on the same accounts and the same
+data, so a rating made on a phone shows up on the site, and the other way round.
 
 Three worlds live here, and most members belong to more than one:
 
@@ -81,6 +82,45 @@ Three worlds live here, and most members belong to more than one:
 </table>
 
 <img src="docs/readme/ratings-desktop.webp" alt="The ratings page on a desktop: a grid of game and anime covers, each with a Nerddom score and a Community score" width="100%">
+
+## The phone app
+
+<img src="docs/readme/app-icon.png" alt="The app icon: the NU from the seal on a dusk sky, its short line lit in lavender" width="96" align="right">
+
+The app is built in Flutter and runs on Android today, with iPhone to follow. It lives in its own
+repository, [NerddomUnitedApp](https://github.com/naperry2011/NerddomUnitedApp), and talks to the
+same Supabase backend as this site, with no server of its own.
+
+It opens the way the site does. The icon is the NU from the seal with its short line lit like a
+power button. Tap it, and the full seal draws in and powers on.
+
+<table>
+  <tr>
+    <td width="20%"><img src="docs/readme/app-launch.webp" alt="The app opening: the seal drawn on a dusk sky with its light on"></td>
+    <td width="20%"><img src="docs/readme/app-home.webp" alt="The app home screen: the motto beside the seal, the next event, and a shelf of game covers"></td>
+    <td width="20%"><img src="docs/readme/app-ratings.webp" alt="The ratings screen: a wall of game and anime covers, two across, each with two scores"></td>
+    <td width="20%"><img src="docs/readme/app-title.webp" alt="A title screen: banner art across the top, the cover, both scores, and ten dots to give your own score"></td>
+    <td width="20%"><img src="docs/readme/app-events.webp" alt="The events screen: event cards with a Count me in button"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Launch</b><br>The seal powers on</td>
+    <td align="center"><b>Home</b><br>Shelves to swipe</td>
+    <td align="center"><b>Ratings</b><br>A wall of covers</td>
+    <td align="center"><b>A title</b><br>Score it in one tap</td>
+    <td align="center"><b>Events</b><br>Save your seat</td>
+  </tr>
+</table>
+
+It is built to feel like a phone app, not a website in a frame:
+
+| On the phone | How it behaves |
+|---|---|
+| Posting | A Post button floats over the feed and opens a sheet that slides up |
+| GG | Double tap a post, and a GG pops up over it |
+| Replies | Speech bubbles in a sheet you drag up and down |
+| Scoring | Ten dots on every title. Tap one to score, tap it again to take it back. |
+| Covers | Shelves you swipe sideways on Home, and a cover that grows into its own screen |
+| Touch | A small vibration when you switch tabs, score, GG, post or save a seat |
 
 ## What members can do
 
@@ -155,7 +195,7 @@ flowchart LR
 
     subgraph Clients
         W["Website<br>Next.js on Vercel"]
-        F["Phone app<br>Flutter, up next"]
+        F["Phone app<br>Flutter"]
     end
 
     subgraph Supabase
@@ -183,6 +223,7 @@ flowchart LR
     W --> I
     W --> AL
     W --> R
+    F -. cover art .-> W
 ```
 
 | Layer | Choice | Why |
@@ -193,7 +234,7 @@ flowchart LR
 | Accounts | Supabase Auth | Email and password today. Discord sign in and two step verification are planned. |
 | Files | Supabase Storage | Photos and avatars, each member confined to a folder of their own |
 | Hosting | Vercel | Every push to `main` publishes the site |
-| Phone app | Flutter (next) | One codebase for Android and iPhone, sharing this backend |
+| Phone app | Flutter | One codebase for Android and iPhone, sharing this backend |
 
 ### Two kinds of data
 
@@ -207,6 +248,10 @@ The site splits its data by who writes it, and treats each kind differently.
 
 This is also what makes the phone app straightforward: every rule about who may do what lives in
 the database, so the app talks to the same backend with no server of its own.
+
+The one thing the app asks this site for is cover art. Game art is fetched with a private key,
+and a phone app must never carry one. So the site exposes the image links it already shows on the
+ratings pages at `/api/art`, and the app reads them from there.
 
 ## How it is protected
 
@@ -284,6 +329,7 @@ nerddom-united/
 │   │   ├── welcome/              The four step welcome
 │   │   ├── staff/                The staff desk
 │   │   ├── admin/                The command center
+│   │   ├── api/art/              Cover art for the phone app
 │   │   └── globals.css           The whole look, in one file
 │   ├── components/             Interface pieces
 │   │   ├── Seal.tsx              The animated seal
@@ -305,6 +351,8 @@ nerddom-united/
 │   └── characters/             The crew
 └── docs/readme/                Images for this page
 ```
+
+The phone app is a separate project: [NerddomUnitedApp](https://github.com/naperry2011/NerddomUnitedApp).
 
 ## Run it yourself
 
@@ -392,11 +440,14 @@ The site deploys to Vercel from the `main` branch. Every push publishes.
 - [x] Command center, owner role and audit log
 - [x] The late night look
 - [x] Live on the web
+- [x] The phone app on Android: launch with the seal, home, feed, ratings, events, news
+- [x] Posting, replies, GGs, scoring and RSVPs from the phone
 
 **Next**
 
-- [ ] **The phone app**, in Flutter, Android first and iPhone after. It opens with the seal
-  drawing in and powering on.
+- [ ] The phone app on iPhone
+- [ ] Photos, profiles and the welcome flow in the app
+- [ ] The app in the Play Store
 - [ ] Two step verification for admins, with an authenticator app
 - [ ] Notifications and mentions
 - [ ] Sign in with Discord, and a live count of who is online
