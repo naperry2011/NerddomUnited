@@ -1,0 +1,388 @@
+@import "tailwindcss";
+
+:root {
+  --night: #110f20;
+  --room: #18152e;
+  --card: #1f1b3a;
+  --card-edge: #322c57;
+  --ink: #efecf8;
+  --dim: #a39dc0;
+  --lavender: #b3a4f2;
+  --peach: #f0a88e;
+  --mint: #8dd3ba;
+  --butter: #e6cd94;
+}
+
+@theme inline {
+  --color-night: var(--night);
+  --color-room: var(--room);
+  --color-card: var(--card);
+  --color-card-edge: var(--card-edge);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-lavender: var(--lavender);
+  --color-peach: var(--peach);
+  --color-mint: var(--mint);
+  --color-butter: var(--butter);
+  --font-display: var(--font-heading);
+  --font-sans: var(--font-body);
+  }
+
+html {
+  background: var(--night);
+  color-scheme: dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  background:
+    radial-gradient(46rem 34rem at 88% 4rem, rgb(240 168 142 / 0.13), transparent 65%),
+    radial-gradient(44rem 36rem at 8% 18rem, rgb(179 164 242 / 0.14), transparent 65%),
+    radial-gradient(40rem 30rem at 60% 70rem, rgb(141 211 186 / 0.07), transparent 65%),
+    var(--night);
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--peach);
+  color: var(--night);
+}
+
+:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+.display {
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+/* The seal draws itself once (rings, lettering, then the NU), then settles
+   into a slow glow. Shapes live in components/seal-paths.ts. */
+.seal {
+  overflow: visible;
+  color: var(--ink);
+}
+
+.seal-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: seal-draw 1.3s cubic-bezier(0.65, 0, 0.25, 1) var(--d, 0s) forwards;
+}
+
+mask .seal-draw {
+  animation-duration: 0.55s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+}
+
+mask:nth-of-type(2) .seal-draw {
+  animation-duration: 1s;
+}
+
+mask:nth-of-type(3) .seal-draw {
+  animation-duration: 0.3s;
+}
+
+.seal-fade {
+  opacity: 0;
+  animation: seal-fade 0.9s ease-out var(--d, 0s) forwards;
+}
+
+.seal-glyph {
+  animation: seal-glow 7s ease-in-out 6s infinite;
+}
+
+/* The short line of the NU powers on like a console light: a slow lavender
+   glow that swells, then eases back to a steady light. No flicker. */
+.seal-power {
+  animation: seal-power 2.8s ease-in-out 3.05s forwards;
+}
+
+@keyframes seal-power {
+  0% {
+    fill: var(--ink);
+    filter: drop-shadow(0 0 0 rgb(179 164 242 / 0));
+  }
+  65% {
+    fill: #e2dbff;
+    filter: drop-shadow(0 0 10px rgb(179 164 242 / 1)) drop-shadow(0 0 42px rgb(179 164 242 / 0.95));
+  }
+  100% {
+    fill: #e2dbff;
+    filter: drop-shadow(0 0 7px rgb(179 164 242 / 0.95)) drop-shadow(0 0 22px rgb(179 164 242 / 0.55));
+  }
+}
+
+.seal-wait .seal-draw,
+.seal-wait .seal-fade,
+.seal-wait .seal-glyph,
+.seal-wait .seal-power {
+  animation-play-state: paused;
+}
+
+@keyframes seal-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes seal-fade {
+  to { opacity: 1; }
+}
+
+@keyframes seal-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(239 236 248 / 0)); }
+  50% { filter: drop-shadow(0 0 26px rgb(239 236 248 / 0.55)); }
+}
+
+/* The dedication. Its own typeface, and the same lavender as the seal's light. */
+.dedication {
+  font-family: var(--font-memorial), Georgia, serif;
+  font-style: italic;
+}
+
+.dedication-name {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.1;
+  color: #e2dbff;
+  text-shadow: 0 0 22px rgb(179 164 242 / 0.45);
+}
+
+.dedication-line {
+  margin-top: 0.75rem;
+  font-size: clamp(1.25rem, 3.6vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* Channel colors: one hue per kind of content. */
+.ch-gaming { --ch: var(--lavender); }
+.ch-anime { --ch: var(--peach); }
+.ch-tabletop { --ch: var(--mint); }
+.ch-offtopic { --ch: var(--butter); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ch, var(--lavender));
+  font-weight: 600;
+  font-size: 0.875rem;
+  letter-spacing: 0.01em;
+}
+
+.chip::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.card {
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid var(--card-edge);
+  border-radius: 1rem;
+}
+
+.lift {
+  transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.lift:hover {
+  transform: translateY(-4px);
+  border-color: var(--ch, var(--lavender));
+  box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--ch, var(--lavender)) 70%, transparent);
+}
+
+.btn-main,
+.btn-soft {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.5rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+}
+
+.btn-main {
+  background: var(--peach);
+  color: var(--night);
+  box-shadow: 0 10px 30px -10px rgb(255 184 161 / 0.8);
+}
+
+.btn-main:hover {
+  transform: translateY(-3px);
+  background: #f6baa4;
+  box-shadow: 0 16px 36px -10px rgb(255 184 161 / 0.9);
+}
+
+.btn-soft {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--card-edge);
+}
+
+.btn-soft:hover {
+  transform: translateY(-3px);
+  border-color: var(--lavender);
+}
+
+.btn-main:active,
+.btn-soft:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.score {
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Poll bars and rating dots */
+.poll-option {
+  position: relative;
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  gap: 1rem;
+  overflow: hidden;
+  padding: 0.85rem 1.1rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--card-edge);
+  background: var(--room);
+  text-align: left;
+  font-weight: 600;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.poll-option:hover {
+  border-color: var(--lavender);
+  transform: translateX(4px);
+}
+
+.poll-option[aria-pressed="true"] {
+  border-color: var(--peach);
+}
+
+.poll-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(201 184 255 / 0.22);
+  transition: width 500ms ease;
+}
+
+.poll-option[aria-pressed="true"] .poll-bar {
+  background: rgb(255 184 161 / 0.3);
+}
+
+.rate-dot {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--card-edge);
+  background: var(--room);
+  color: var(--dim);
+  font-weight: 600;
+  font-size: 0.9rem;
+  transition: transform 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+
+.rate-dot:hover {
+  transform: translateY(-2px);
+  border-color: var(--mint);
+}
+
+.rate-dot[data-on="true"] {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--night);
+}
+
+/* Stand-in cover for titles and posts without artwork. */
+.cover-fallback {
+  display: flex;
+  align-items: flex-end;
+  padding: 1rem;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--ch, var(--lavender)) 55%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--card-edge), var(--room));
+  color: var(--ink);
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.tab {
+  padding: 0.5rem 1rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--card-edge);
+  color: var(--dim);
+  font-weight: 600;
+  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
+}
+
+.tab:hover {
+  color: var(--ink);
+  border-color: var(--lavender);
+}
+
+.tab[aria-pressed="true"] {
+  background: var(--lavender);
+  border-color: var(--lavender);
+  color: var(--night);
+}
+
+.prose p {
+  max-width: 68ch;
+  font-size: 1.125rem;
+  line-height: 1.75;
+  color: var(--ink);
+}
+
+.prose p + p {
+  margin-top: 1.25rem;
+}
+
+.text-link {
+  color: var(--lavender);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms ease;
+}
+
+.text-link:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .seal-draw { animation: none; stroke-dashoffset: 0; }
+  .seal-fade { animation: none; opacity: 1; }
+  .seal-glyph { animation: none; }
+  .seal-power {
+    animation: none;
+    fill: #e2dbff;
+    filter: drop-shadow(0 0 7px rgb(179 164 242 / 0.95));
+  }
+  .lift:hover,
+  .btn-main:hover,
+  .btn-soft:hover,
+  .poll-option:hover,
+  .rate-dot:hover {
+    transform: none;
+  }
+}
