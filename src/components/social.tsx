@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { mediaUrl } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
+import { useAsk } from "./Dialogs";
 
 export function Avatar({ name, path, size = "md" }: { name: string; path?: string | null; size?: "md" | "lg" }) {
   const box = size === "lg" ? "h-24 w-24 rounded-2xl text-4xl" : "h-10 w-10 rounded-lg";
@@ -46,9 +47,16 @@ export function ReportButton({
   memberId: string;
 }) {
   const [state, setState] = useState<"" | "sent" | "failed">("");
+  const ask = useAsk();
 
   const report = async () => {
-    const reason = window.prompt("What is wrong with this? Staff will see your note.")?.trim();
+    const answer = await ask({
+      title: "Report this to staff",
+      body: "Staff will see your note and take a look. The person you report is not told who sent it.",
+      confirm: "Send report",
+      fields: [{ name: "reason", label: "What is wrong with it?", required: true, maxLength: 500 }],
+    });
+    const reason = answer?.reason.trim();
     if (!reason) return;
     const { error } = await supabase
       .from("reports")
@@ -68,6 +76,7 @@ export function ReportButton({
 // The ids this member has blocked, plus a way to block one more.
 export function useBlocks(memberId?: string) {
   const [blocked, setBlocked] = useState<Set<string>>(new Set());
+  const ask = useAsk();
 
   useEffect(() => {
     if (!memberId) return;
@@ -85,7 +94,14 @@ export function useBlocks(memberId?: string) {
   }, [memberId]);
 
   const block = async (otherId: string) => {
-    if (!memberId || !window.confirm("Block this member? You will stop seeing their posts and replies.")) return;
+    if (!memberId) return;
+    const sure = await ask({
+      title: "Block this member?",
+      body: "You will stop seeing their posts and replies. You can unblock them from their profile.",
+      confirm: "Block",
+      danger: true,
+    });
+    if (!sure) return;
     const { error } = await supabase.from("blocks").insert({ user_id: memberId, blocked_id: otherId });
     if (!error) setBlocked((current) => new Set(current).add(otherId));
   };

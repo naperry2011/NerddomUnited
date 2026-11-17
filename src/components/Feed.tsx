@@ -7,9 +7,10 @@ import { ago } from "@/lib/ago";
 import { channelLabel, type Channel } from "@/lib/data";
 import { mediaUrl, removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
-import { useMember, type Member } from "@/lib/useMember";
+import { isAdmin, useMember, type Member } from "@/lib/useMember";
 import { Chip } from "./cards";
 import { Comments } from "./Comments";
+import { useAsk } from "./Dialogs";
 import { Avatar, GgButton, ReportButton, useBlocks } from "./social";
 
 type Row = {
@@ -188,6 +189,7 @@ function FeedPost({
   const mine = member?.id === item.user_id;
   const canRemove = mine || (!!member && member.role !== "member");
   const [needLogin, setNeedLogin] = useState(false);
+  const ask = useAsk();
 
   const gg = async () => {
     if (!member) {
@@ -203,7 +205,13 @@ function FeedPost({
   };
 
   const remove = async () => {
-    if (!window.confirm("Remove this post for good?")) return;
+    const sure = await ask({
+      title: "Remove this post?",
+      body: "It is deleted for everyone, along with its replies. This cannot be undone.",
+      confirm: "Remove",
+      danger: true,
+    });
+    if (!sure) return;
     const { error } = await supabase.from("threads").delete().eq("id", item.id);
     if (error) return;
     if (mine && item.image_path) await removeImage(item.image_path);
@@ -259,7 +267,7 @@ function FeedPost({
               Block
             </button>
           )}
-          {member?.role === "admin" && (
+          {isAdmin(member?.role) && (
             <button type="button" className="text-link text-sm" onClick={pin}>
               {item.pinned ? "Unpin" : "Pin"}
             </button>
@@ -327,7 +335,9 @@ function Composer({ member, onPosted }: { member: Member; onPosted: () => void }
   return (
     <form onSubmit={submit} className="card grid gap-4 p-5 sm:p-6">
       <div className="flex gap-3">
-        <Avatar name={member.name} />
+        <div className="hidden sm:block">
+          <Avatar name={member.name} />
+        </div>
         <textarea
           className={field}
           rows={3}
@@ -349,9 +359,9 @@ function Composer({ member, onPosted }: { member: Member; onPosted: () => void }
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         <select
-          className="rounded-lg border border-card-edge bg-room px-3 py-2.5 text-ink"
+          className="min-w-0 rounded-lg border border-card-edge bg-room px-2 py-2.5 text-ink sm:px-3"
           value={channel}
           onChange={(e) => setChannel(e.target.value as Channel)}
           aria-label="Channel"
@@ -362,8 +372,8 @@ function Composer({ member, onPosted }: { member: Member; onPosted: () => void }
             </option>
           ))}
         </select>
-        <label className="btn-soft cursor-pointer !py-2.5">
-          {photo ? "Change photo" : "Add a photo"}
+        <label className="btn-soft cursor-pointer whitespace-nowrap !px-4 !py-2.5">
+          {photo ? "Change" : "Photo"}
           <input
             ref={picker}
             type="file"
@@ -372,7 +382,7 @@ function Composer({ member, onPosted }: { member: Member; onPosted: () => void }
             onChange={(e) => choose(e.target.files?.[0] ?? null)}
           />
         </label>
-        <button type="submit" className="btn-main ml-auto !py-2.5" disabled={busy || (!body.trim() && !photo)}>
+        <button type="submit" className="btn-main ml-auto !px-5 !py-2.5" disabled={busy || (!body.trim() && !photo)}>
           {busy ? "Posting..." : "Post"}
         </button>
       </div>

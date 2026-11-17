@@ -97,7 +97,7 @@ function Hello({ member, onNext }: { member: Member; onNext: () => void }) {
   return (
     <section className="mt-8 text-center">
       <Seal className="mx-auto w-full max-w-[20rem]" />
-      <div className="seal-fade" style={after(3.4)}>
+      <div className="seal-fade" style={after(1)}>
         <h1 className="display mt-8 text-4xl sm:text-6xl">Welcome, {member.name}.</h1>
         <p className="mt-4 text-xl leading-relaxed text-dim">
           You are one of us now. This place belongs to the people in it, and that includes you.
@@ -315,9 +315,13 @@ function JumpIn({ member, picked, onNext }: { member: Member; picked: World[]; o
 
   const when =
     event &&
-    new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", hour: "numeric" }).format(
-      new Date(event.starts_at),
-    );
+    `${new Intl.DateTimeFormat("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      timeZone: "America/New_York",
+    }).format(new Date(event.starts_at))} Eastern`;
 
   return (
     <section className="mt-10">
@@ -336,7 +340,7 @@ function JumpIn({ member, picked, onNext }: { member: Member; picked: World[]; o
           <p className="text-sm text-dim">Next on the calendar</p>
           <p className="display mt-1 text-2xl">{event.title}</p>
           <p className="mt-1 text-ink">
-            {when}, your time. {event.location}
+            {when}. {event.location}
           </p>
           <RsvpButton slug={event.slug} going={0} />
         </div>

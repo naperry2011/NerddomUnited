@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { useMember, type Member } from "@/lib/useMember";
+import { useAsk } from "./Dialogs";
 import { ReportQueue } from "./ReportQueue";
 
 type Option = { value: string; label: string };
@@ -327,6 +328,7 @@ function Editor({
   const [form, setForm] = useState<Form>(() => toForm(section.fields, row ?? section.defaults(member)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const ask = useAsk();
   const set = (key: string, value: string | boolean) => setForm((f) => ({ ...f, [key]: value }));
 
   const save = async (event: FormEvent) => {
@@ -356,7 +358,14 @@ function Editor({
   };
 
   const remove = async () => {
-    if (!row || !window.confirm(`Delete this ${section.singular} for good? This cannot be undone.`)) return;
+    if (!row) return;
+    const sure = await ask({
+      title: `Delete this ${section.singular}?`,
+      body: "It is removed from the site for good. This cannot be undone.",
+      confirm: "Delete",
+      danger: true,
+    });
+    if (!sure) return;
     setBusy(true);
     const { error } = await supabase.from(section.table).delete().eq(section.pk, row[section.pk]);
     setBusy(false);

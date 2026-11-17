@@ -18,17 +18,20 @@ export async function SiteHeader() {
     <header className="border-b border-card-edge/60">
       {announcement && <AnnouncementBar key={announcement.id} {...announcement} />}
       <p className="bg-room px-5 py-1.5 text-center text-sm text-dim">
-        Preview build. News posts, reviews and events are sample content. Accounts and the feed are real.
+        <span className="sm:hidden">Preview build. News, reviews and events are samples.</span>
+        <span className="hidden sm:inline">
+          Preview build. News posts, reviews and events are sample content. Accounts and the feed are real.
+        </span>
       </p>
       <nav
         aria-label="Main"
-        className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-4 sm:px-8"
+        className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-4"
       >
         <Link href="/" className="display text-xl sm:text-2xl">
           Nerddom United
         </Link>
-        <AccountButton className="order-2 sm:order-3" />
-        <ul className="order-3 -mx-2 flex w-full gap-1 overflow-x-auto font-semibold sm:order-2 sm:mx-0 sm:ml-auto sm:w-auto">
+        <AccountButton className="sm:order-3" />
+        <ul className="ml-auto hidden gap-1 font-semibold sm:order-2 sm:flex">
           {nav.map((item) => (
             <li key={item.href}>
               <Link

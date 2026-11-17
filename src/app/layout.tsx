@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Hanken_Grotesk, Sora } from "next/font/google";
 import "./globals.css";
+import { BottomNav } from "@/components/BottomNav";
+import { Dialogs } from "@/components/Dialogs";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
 const heading = Sora({
@@ -38,10 +40,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${heading.variable} ${body.variable} ${memorial.variable} antialiased`}
     >
-      <body className="min-h-screen overflow-x-hidden">
-        <SiteHeader />
-        {children}
-        <SiteFooter />
+      <body className="min-h-screen overflow-x-hidden pb-16 sm:pb-0">
+        <Dialogs>
+          {/* The command center hides the public header, footer and phone nav (see globals.css). */}
+          <div className="public-chrome">
+            <SiteHeader />
+          </div>
+          {children}
+          <div className="public-chrome">
+            <SiteFooter />
+            <BottomNav />
+          </div>
+        </Dialogs>
       </body>
     </html>
   );

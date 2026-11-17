@@ -43,12 +43,11 @@ export default async function Home() {
   const pick = ranked.find((t) => t.channel === "gaming") ?? ranked.at(0);
 
   // Only numbers worth showing: a pulse reading "1 member" helps nobody.
-  const stats = [
-    pulse.members >= 5 ? { value: String(pulse.members), label: "members" } : null,
+  const counts = [
+    pulse.members >= 5 ? `${pulse.members} members` : null,
     pulse.postsThisWeek >= 1
-      ? { value: String(pulse.postsThisWeek), label: pulse.postsThisWeek === 1 ? "post this week" : "posts this week" }
+      ? `${pulse.postsThisWeek} ${pulse.postsThisWeek === 1 ? "post" : "posts"} this week`
       : null,
-    pulse.next ? { value: pulse.next.title, label: pulse.next.when } : null,
   ].filter((s) => s !== null);
 
   return (
@@ -65,15 +64,21 @@ export default async function Home() {
             No ads, no algorithm.
           </p>
           <HeroActions />
-          {stats.length > 0 && (
-            <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-4">
-              {stats.map((s) => (
-                <div key={s.label}>
-                  <dd className="score text-2xl text-ink">{s.value}</dd>
-                  <dt className="text-dim">{s.label}</dt>
-                </div>
+          {(pulse.next || counts.length > 0) && (
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              {pulse.next && (
+                <Link href="/events" className="card lift flex flex-wrap items-baseline gap-x-2 px-4 py-2.5">
+                  <span className="text-sm text-dim">Next up</span>
+                  <span className="font-semibold">{pulse.next.title}</span>
+                  <span className="text-sm text-peach">{pulse.next.when}</span>
+                </Link>
+              )}
+              {counts.map((c) => (
+                <span key={c} className="rounded-xl border border-card-edge px-4 py-2.5 text-dim">
+                  {c}
+                </span>
               ))}
-            </dl>
+            </div>
           )}
         </div>
         <SealStage className="mx-auto w-full max-w-[24rem] lg:max-w-none">

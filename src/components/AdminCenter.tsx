@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { ago } from "@/lib/ago";
 import { supabase } from "@/lib/supabase";
 import { useMember, type Member } from "@/lib/useMember";
+import { useAsk } from "./Dialogs";
 import { Avatar } from "./social";
 
 type Day = { day: string; signups: number; posts: number; replies: number; ggs: number; ratings: number };
@@ -45,50 +46,9 @@ const shortDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeri
 const dayLabel = (day: string) => shortDay.format(new Date(`${day}T00:00:00Z`));
 const fullDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-export function AdminCenter() {
-  const { member, ready } = useMember();
-  const [tab, setTab] = useState<"insights" | "members" | "tools">("insights");
-
-  if (!ready) return <p className="text-dim">Checking who you are...</p>;
-
-  if (!member || member.role !== "admin")
-    return (
-      <div className="card max-w-xl p-7 text-dim">
-        <p>
-          The command center is for Nerddom admins.{" "}
-          {member ? (
-            "Your account does not have that role."
-          ) : (
-            <Link href="/account" className="text-link">
-              Log in first.
-            </Link>
-          )}
-        </p>
-      </div>
-    );
-
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Command center sections">
-        {(["insights", "members", "tools"] as const).map((t) => (
-          <button key={t} type="button" className="tab capitalize" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t}
-          </button>
-        ))}
-        <Link href="/staff" className="text-link ml-auto">
-          Staff desk: content and reports
-        </Link>
-      </div>
-      {tab === "insights" && <Insights />}
-      {tab === "members" && <Members me={member} />}
-      {tab === "tools" && <Tools />}
-    </>
-  );
-}
-
 // Insights -----------------------------------------------------------------------
 
-function Insights() {
+export function Insights() {
   const [stats, setStats] = useState<Stats | null | undefined>(undefined);
   const [asTable, setAsTable] = useState(false);
 
@@ -421,7 +381,10 @@ function DayBars({ title, days }: { title: string; days: { day: string; value: n
 
 // Members ------------------------------------------------------------------------
 
-function Members({ me }: { me: Member }) {
+export function Members() {
+  const { member: me } = useMember();
+  const ask = useAsk();
+  const owner = me?.role === "owner";
   const [rows, setRows] = useState<Row[] | null>(null);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
@@ -450,30 +413,42 @@ function Members({ me }: { me: Member }) {
 
   const setRole = (row: Row, role: string) => run(supabase.rpc("admin_set_role", { target: row.id, new_role: role }));
 
-  const suspend = (row: Row) => {
-    const days = Number(window.prompt(`Suspend ${row.name} from posting for how many days?`, "7"));
-    if (!Number.isFinite(days) || days <= 0) return;
-    const reason = window.prompt("Reason (the member can see this):", "")?.slice(0, 300) ?? "";
+  const suspend = async (row: Row) => {
+    const answer = await ask({
+      title: `Suspend ${row.name}?`,
+      body: "They can still read, rate and RSVP, but cannot post, reply or comment until it ends.",
+      confirm: "Suspend",
+      danger: true,
+      fields: [
+        { name: "days", label: "For how many days", type: "number", value: "7", required: true },
+        { name: "reason", label: "Reason (the member sees this)", maxLength: 300 },
+      ],
+    });
+    const days = Number(answer?.days);
+    if (!answer || !Number.isFinite(days) || days <= 0) return;
     const ends = new Date();
     ends.setHours(ends.getHours() + Math.round(days * 24));
-    return run(
+    await run(
       supabase.from("suspensions").upsert({
         user_id: row.id,
         ends_at: ends.toISOString(),
-        reason,
-        created_by: me.id,
+        reason: answer.reason.trim(),
+        created_by: me?.id,
       }),
     );
   };
 
   const lift = (row: Row) => run(supabase.from("suspensions").delete().eq("user_id", row.id));
 
-  const remove = (row: Row) => {
-    const typed = window.prompt(
-      `This deletes ${row.name}'s account and everything they posted. It cannot be undone. Type their name to confirm.`,
-    );
-    if (typed?.trim() !== row.name) return;
-    return run(supabase.rpc("admin_remove_member", { target: row.id }));
+  const remove = async (row: Row) => {
+    const answer = await ask({
+      title: `Remove ${row.name}'s account?`,
+      body: "This deletes the account and everything they posted. It cannot be undone.",
+      confirm: "Remove for good",
+      danger: true,
+      fields: [{ name: "name", label: `Type ${row.name} to confirm`, mustEqual: row.name, required: true }],
+    });
+    if (answer) await run(supabase.rpc("admin_remove_member", { target: row.id }));
   };
 
   return (
@@ -497,7 +472,9 @@ function Members({ me }: { me: Member }) {
       ) : (
         <ul className="mt-6 grid gap-3">
           {shown.map((row) => {
-            const self = row.id === me.id;
+            const self = row.id === me?.id;
+            const senior = row.role === "admin" || row.role === "owner";
+            const locked = self || row.role === "owner" || (senior && !owner);
             return (
               <li key={row.id} className="card flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
                 <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
@@ -524,18 +501,21 @@ function Members({ me }: { me: Member }) {
                   )}
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
-                  <select
-                    className="rounded-lg border border-card-edge bg-room px-3 py-2 text-ink disabled:opacity-60"
-                    value={row.role}
-                    disabled={self}
-                    aria-label={`Role for ${row.name}`}
-                    onChange={(e) => setRole(row, e.target.value)}
-                  >
-                    <option value="member">Member</option>
-                    <option value="staff">Staff</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                  {!self && row.role !== "admin" && (
+                  {locked ? (
+                    <span className="rounded-lg border border-card-edge px-3 py-2 capitalize text-dim">{row.role}</span>
+                  ) : (
+                    <select
+                      className="rounded-lg border border-card-edge bg-room px-3 py-2 text-ink"
+                      value={row.role}
+                      aria-label={`Role for ${row.name}`}
+                      onChange={(e) => setRole(row, e.target.value)}
+                    >
+                      <option value="member">Member</option>
+                      <option value="staff">Staff</option>
+                      {owner && <option value="admin">Admin</option>}
+                    </select>
+                  )}
+                  {!self && !senior && (
                     <>
                       <button
                         type="button"
@@ -562,7 +542,7 @@ function Members({ me }: { me: Member }) {
 
 // Tools --------------------------------------------------------------------------
 
-function Tools() {
+export function Tools() {
   const [notices, setNotices] = useState<Notice[] | null>(null);
   const [pinned, setPinned] = useState<Pinned[]>([]);
   const [body, setBody] = useState("");
@@ -696,5 +676,54 @@ function Tools() {
         )}
       </section>
     </div>
+  );
+}
+
+// Audit log ------------------------------------------------------------------------
+
+type Entry = { id: number; actor_name: string; action: string; subject: string; detail: string; created_at: string };
+
+export function AuditLog() {
+  const [entries, setEntries] = useState<Entry[] | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    supabase
+      .from("admin_audit")
+      .select("id, actor_name, action, subject, detail, created_at")
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .then(({ data }) => {
+        if (live) setEntries((data as Entry[] | null) ?? []);
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const stamp = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+  if (entries === null) return <p className="text-dim">Loading the log...</p>;
+  if (entries.length === 0)
+    return (
+      <p className="card max-w-2xl p-6 text-dim">
+        Nothing recorded yet. Role changes, suspensions, removals, pins and announcements will appear here as they
+        happen.
+      </p>
+    );
+
+  return (
+    <ol className="grid max-w-4xl gap-2">
+      {entries.map((e) => (
+        <li key={e.id} className="card grid gap-x-6 gap-y-1 px-5 py-3 sm:grid-cols-[9.5rem_1fr]">
+          <span className="text-sm text-dim">{stamp.format(new Date(e.created_at))}</span>
+          <span>
+            <span className="font-semibold">{e.actor_name}</span>: {e.action.toLowerCase()}
+            {e.subject && <span className="text-dim">. {e.subject}</span>}
+            {e.detail && <span className="block text-sm text-dim">{e.detail}</span>}
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

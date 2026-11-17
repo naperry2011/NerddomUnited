@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
-import { useMember } from "@/lib/useMember";
+import { isAdmin, useMember } from "@/lib/useMember";
 import { Avatar } from "./social";
 
 const field = "mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
@@ -198,7 +198,7 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
         </div>
       </div>
       <p className="mt-4 flex flex-wrap items-center gap-4">
-        {role !== "member" && <span className="chip">{role === "admin" ? "Admin" : "Staff"}</span>}
+        {role !== "member" && <span className="chip capitalize">{role}</span>}
         <Link href={`/members/${id}`} className="text-link">
           View my profile
         </Link>
@@ -207,7 +207,7 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
             Open the staff desk
           </Link>
         )}
-        {role === "admin" && (
+        {isAdmin(role) && (
           <Link href="/admin" className="text-link">
             Open the command center
           </Link>

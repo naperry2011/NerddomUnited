@@ -7,10 +7,13 @@ import { supabase } from "./supabase";
 export type Member = {
   id: string;
   name: string;
-  role: "member" | "staff" | "admin";
+  role: "member" | "staff" | "admin" | "owner";
   joined: string | null;
   onboarded: boolean;
 };
+
+// Admin powers belong to admins and to the owner.
+export const isAdmin = (role?: string | null) => role === "admin" || role === "owner";
 
 export function useMember() {
   const [member, setMember] = useState<Member | null>(null);

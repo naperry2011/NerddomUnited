@@ -57,9 +57,11 @@ export function MemberWelcome() {
           upcoming
             ? {
                 title: upcoming.title,
-                when: new Intl.DateTimeFormat("en-US", { weekday: "long", hour: "numeric" }).format(
-                  new Date(upcoming.starts_at),
-                ),
+                when: `${new Intl.DateTimeFormat("en-US", {
+                  weekday: "long",
+                  hour: "numeric",
+                  timeZone: "America/New_York",
+                }).format(new Date(upcoming.starts_at))} Eastern`,
               }
             : null,
         );

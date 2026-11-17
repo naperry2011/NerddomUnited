@@ -162,6 +162,41 @@ mask:nth-of-type(3) .seal-draw {
   text-wrap: balance;
 }
 
+/* The command center is its own place: no public header, footer or phone nav,
+   a flat darker ground, and squarer panels. */
+body:has(.console) {
+  background: #0c0b17;
+  padding-bottom: 0;
+}
+
+body:has(.console) .public-chrome {
+  display: none;
+}
+
+.console .card {
+  background: #151329;
+  border-radius: 0.75rem;
+}
+
+.console .display {
+  letter-spacing: -0.025em;
+}
+
+/* Small text actions (Report, Block, Remove) get a full-size touch target. */
+@media (pointer: coarse) {
+  button.text-link,
+  a.text-link.text-sm {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* Channel colors: one hue per kind of content. */
 .ch-gaming { --ch: var(--lavender); }
 .ch-anime { --ch: var(--peach); }

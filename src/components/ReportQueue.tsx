@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ago } from "@/lib/ago";
 import { supabase } from "@/lib/supabase";
+import { useAsk } from "./Dialogs";
 
 type Report = {
   id: number;
@@ -45,6 +46,7 @@ async function findTarget(report: Report): Promise<Target> {
 
 export function ReportQueue() {
   const [items, setItems] = useState<{ report: Report; target: Target }[] | null>(null);
+  const ask = useAsk();
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -66,7 +68,13 @@ export function ReportQueue() {
   };
 
   const removeContent = async (report: Report) => {
-    if (!window.confirm("Remove this content for everyone? This cannot be undone.")) return;
+    const sure = await ask({
+      title: "Remove this content?",
+      body: "It is deleted for everyone. This cannot be undone.",
+      confirm: "Remove",
+      danger: true,
+    });
+    if (!sure) return;
     const { error } = await supabase.from(tables[report.target_type]).delete().eq("id", report.target_id);
     if (!error) await dismiss(report);
   };

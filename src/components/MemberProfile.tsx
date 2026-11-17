@@ -76,7 +76,7 @@ export function MemberProfile({ id }: { id: string }) {
         <div className="min-w-0">
           <h1 className="display text-4xl sm:text-6xl">{profile.display_name}</h1>
           <p className="mt-2 flex flex-wrap items-center gap-4 text-dim">
-            {profile.role !== "member" && <span className="chip">{profile.role === "admin" ? "Admin" : "Staff"}</span>}
+            {profile.role !== "member" && <span className="chip capitalize">{profile.role}</span>}
             {isFoundingMember(profile.created_at) && <span className="chip ch-offtopic">Founding member</span>}
             Joined {joined}
           </p>
