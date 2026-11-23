@@ -1,14 +1,22 @@
 # Data Flow: Nerddom United website
 
-Generated: 2026-11-16 | commit 3198efa | by /code-map
+Generated: 2026-11-23 | commit f6807ac | by /code-map
 
-## Staff content to public pages
+## Staff content to pages
 
 Source: Supabase tables `posts`, `titles`, `events`, `campaigns`, `polls`, `announcements`, views `title_scores`, `event_going`
-Transport: supabase-js over HTTPS, publishable key, from the Next.js server
+Transport: supabase-js over HTTPS, publishable key, from the Next.js server (as an anonymous visitor)
 Processor: src/lib/content.ts (`"use cache"`, cacheLife minutes)
 Storage: Next.js cache and prerendered pages
 Downstream Consumers: home, news, ratings, events, campaigns pages, SiteHeader
+
+## Members only gate
+
+Source: browser session (supabase-js, localStorage)
+Transport: src/lib/useMember.ts
+Processor: components/MemberGate.tsx for whole pages, `MemberOnly` and `VisitorOnly` for parts of the home page
+Storage: none
+Downstream Consumers: every page under src/app/(members)/, the header links, BottomNav
 
 ## Cover art
 
@@ -24,23 +32,39 @@ Source: RSS feeds (Anime News Network, Polygon, Wargamer)
 Transport: HTTPS fetch from the server
 Processor: src/lib/feeds.ts (cacheLife hours)
 Storage: Next.js cache
-Downstream Consumers: src/app/news/page.tsx
+Downstream Consumers: news page
 
 ## Sign up and sign in
 
 Source: AccountPanel in the browser
 Transport: supabase-js auth calls
-Processor: Supabase Auth, then trigger `private.handle_new_user` creates the `profiles` row
-Storage: `auth.users`, `public.profiles`, session in browser localStorage
+Processor: Supabase Auth, then trigger `private.handle_new_user` creates the `profiles` row; errors mapped by src/lib/authErrors.ts
+Storage: `auth.users`, `public.profiles`, session in browser localStorage (per site address)
 Downstream Consumers: useMember hook, every client widget
 
-## Member activity (ratings, votes, RSVPs, comments, feed posts, replies, GGs)
+## Password reset
+
+Source: AccountPanel (forgot password)
+Transport: Supabase Auth email through Resend SMTP, link back to `/account/reset`
+Processor: src/lib/supabase.ts reads the link's hash, ResetPassword sets the new password
+Storage: `auth.users`
+Downstream Consumers: the member's session
+
+## Member activity (ratings, votes, RSVPs, comments, feed posts, replies, GGs, edits)
 
 Source: client components (RateIt, Poll, RsvpButton, Comments, Feed)
 Transport: supabase-js from the browser, member JWT
-Processor: Postgres row level security and restrictive suspension policies
+Processor: row level security, restrictive suspension policies, edit guard triggers
 Storage: `ratings`, `poll_votes`, `rsvps`, `comments`, `threads`, `replies`, `thread_reactions`, `reply_reactions`
-Downstream Consumers: the same widgets (live reads), cached score views on server pages, the phone app
+Downstream Consumers: the same widgets (live reads, members only), totals views on server pages, the phone app
+
+## Community pulse
+
+Source: `profiles`, `threads`
+Transport: supabase-js from the browser, member JWT
+Processor: components/CrewPulse.tsx
+Storage: none
+Downstream Consumers: member home page
 
 ## Photo upload
 
@@ -49,6 +73,14 @@ Transport: image shrunk in the browser (src/lib/media.ts), then Supabase Storage
 Processor: storage policies (own folder, images only, 5 MB)
 Storage: bucket `media`, path stored in `threads.image_path` or `profiles.avatar_path`
 Downstream Consumers: Feed, Comments, MemberProfile, AdminCenter, the phone app
+
+## Feedback
+
+Source: FeedbackButton (website), the phone app
+Transport: supabase-js insert, member JWT
+Processor: RLS (members insert their own, admins read, resolve, delete)
+Storage: `feedback`
+Downstream Consumers: FeedbackInbox in the command center
 
 ## Staff publishing
 
@@ -68,7 +100,7 @@ Downstream Consumers: staff desk Reports tab, command center Overview and Audit 
 
 ## Admin actions
 
-Source: AdminCenter (Members, Tools)
+Source: AdminCenter (Members, Tools), Pin on feed posts
 Transport: supabase-js RPC and table writes, admin JWT
 Processor: `admin_set_role`, `admin_remove_member`, RLS gated by `private.is_admin` and `private.admin_gate`, audit triggers
 Storage: `profiles.role`, `suspensions`, `announcements`, `threads.pinned`, `admin_audit`
