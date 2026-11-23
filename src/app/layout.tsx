@@ -4,6 +4,7 @@ import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { Dialogs } from "@/components/Dialogs";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { WelcomeNudge } from "@/components/WelcomeNudge";
 
 // This face ships in about sixty slices per weight. Preloading fetched all of
 // them on a first visit; without it the browser fetches only the slices the
@@ -64,6 +65,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-screen overflow-x-hidden pb-16 sm:pb-0">
         <Dialogs>
+          <WelcomeNudge />
           {/* The command center hides the public header, footer and phone nav (see globals.css). */}
           <div className="public-chrome">
             <SiteHeader />

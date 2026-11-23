@@ -70,7 +70,7 @@ export function Insights() {
       </p>
     );
 
-  const steps = ["Signed up", "Set up profile", "Reached ratings", "Reached intro post", "Finished"];
+  const steps = ["Signed up", "Passed the hello", "Agreed to the rules", "Did first actions", "Finished"];
   const signed = stats.funnel[0] || 0;
   const pollTotal = stats.poll ? Object.values(stats.poll.votes).reduce((a, b) => a + b, 0) : 0;
   const charts: { key: keyof Omit<Day, "day">; title: string }[] = [

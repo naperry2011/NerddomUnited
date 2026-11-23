@@ -7,6 +7,7 @@ import { explainAuthError } from "@/lib/authErrors";
 import { removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useMember } from "@/lib/useMember";
+import { CheckEmail } from "./CheckEmail";
 import { Avatar } from "./social";
 
 const field = "mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
@@ -21,6 +22,9 @@ export function AccountPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  // True between "Create account" and the emailed link being opened.
+  const [waiting, setWaiting] = useState(false);
 
   // A "Log in" link elsewhere on the site lands here with #login.
   useEffect(() => {
@@ -65,10 +69,7 @@ export function AccountPanel() {
         },
       });
       if (error) setError(explainAuthError(error));
-      else if (!data.session) {
-        setNotice(`Check ${email} for a confirmation link. Open it and you are in. Look in spam if it is not there.`);
-        setPassword("");
-      }
+      else if (!data.session) setWaiting(true);
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(explainAuthError(error));
@@ -93,6 +94,18 @@ export function AccountPanel() {
 
   if (member) return <SignedIn key={member.id} id={member.id} name={member.name} role={member.role} />;
 
+  if (waiting)
+    return (
+      <CheckEmail
+        email={email}
+        password={password}
+        onChangeEmail={() => {
+          setWaiting(false);
+          setPassword("");
+        }}
+      />
+    );
+
   return (
     <div className="card max-w-xl p-7 sm:p-9">
       <div className="flex gap-2" role="group" aria-label="Create an account or log in">
@@ -107,6 +120,12 @@ export function AccountPanel() {
       {mode === "forgot" && (
         <p className="mt-6 text-dim">
           Enter the email you signed up with. We will send a link that lets you choose a new password.
+        </p>
+      )}
+      {mode === "join" && (
+        <p className="mt-6 leading-relaxed text-dim">
+          One account for the site and the app. Post, score what you play and watch, vote, and save your seat at
+          game night. It takes about a minute.
         </p>
       )}
 
@@ -139,10 +158,20 @@ export function AccountPanel() {
         </label>
         {mode !== "forgot" && (
           <label className="font-semibold">
-            Password
+            <span className="flex items-baseline justify-between gap-4">
+              Password
+              <button
+                type="button"
+                className="text-link text-sm font-normal"
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((on) => !on)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
             <input
               className={field}
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required

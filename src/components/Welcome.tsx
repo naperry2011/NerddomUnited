@@ -3,27 +3,21 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { channelLabel, type Channel } from "@/lib/data";
+import type { Channel } from "@/lib/data";
 import { isFoundingMember } from "@/lib/founding";
-import { removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { useMember, type Member } from "@/lib/useMember";
-import { RsvpButton } from "./RsvpButton";
 import { Character, type Who } from "./Character";
+import { HouseRules } from "./HouseRules";
+import { RsvpButton } from "./RsvpButton";
 import { Seal } from "./Seal";
-import { Avatar } from "./social";
 
-type World = "gaming" | "anime" | "tabletop";
 type QuickTitle = { slug: string; name: string; kind: string; channel: Channel };
 type NextEvent = { slug: string; title: string; starts_at: string; location: string };
 
-const worlds: { id: World; line: string }[] = [
-  { id: "gaming", line: "Squad nights, backlog club, brackets" },
-  { id: "anime", line: "Watch parties and seasonal arguments" },
-  { id: "tabletop", line: "Campaigns, one-shots, dice" },
-];
 const field = "mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
-const steps = ["Welcome", "Make it yours", "Jump in", "Say hi"];
+const steps = ["Welcome", "House rules", "Jump in", "Say hi"];
+
 function StepHead({ who, title, children }: { who: Who; title: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-5">
@@ -41,8 +35,10 @@ const after = (seconds: number) => ({ "--d": `${seconds}s` }) as CSSProperties;
 export function Welcome() {
   const router = useRouter();
   const { member, ready } = useMember();
-  const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState<World[]>([]);
+  const memberId = member?.id;
+
+  // Where this member left off, read once. Null until it is known.
+  const [step, setStep] = useState<number | null>(null);
 
   // Decided once, when the page opens: finishing the flow below must not trip it.
   const [arrivedDone, setArrivedDone] = useState<boolean | null>(null);
@@ -54,7 +50,26 @@ export function Welcome() {
     else if (alreadyDone) router.replace("/community");
   }, [ready, member, alreadyDone, router]);
 
-  if (!member || alreadyDone) return <p className="text-dim">One moment...</p>;
+  useEffect(() => {
+    if (!memberId) return;
+    let live = true;
+    supabase
+      .from("profiles")
+      .select("welcome_step, rules_agreed_at")
+      .eq("id", memberId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!live) return;
+        const reached = Math.min((data?.welcome_step as number | undefined) ?? 0, steps.length - 1);
+        // Nobody gets past the rules without agreeing, wherever they left off before.
+        setStep(data?.rules_agreed_at ? reached : Math.min(reached, 1));
+      });
+    return () => {
+      live = false;
+    };
+  }, [memberId]);
+
+  if (!member || alreadyDone || step === null) return <p className="text-dim">One moment...</p>;
 
   // welcome_step records how far each member got, for the admin's funnel.
   const finish = async (to: string, completed = false) => {
@@ -86,7 +101,7 @@ export function Welcome() {
             />
           ))}
         </ol>
-        {step > 0 && (
+        {step > 1 && (
           <button type="button" className="text-link text-sm" onClick={() => finish("/community")}>
             Skip the rest
           </button>
@@ -94,9 +109,9 @@ export function Welcome() {
       </div>
 
       {step === 0 && <Hello member={member} onNext={next} />}
-      {step === 1 && <MakeItYours member={member} picked={picked} setPicked={setPicked} onNext={next} />}
-      {step === 2 && <JumpIn member={member} picked={picked} onNext={next} />}
-      {step === 3 && <SayHi member={member} picked={picked} onDone={(to) => finish(to, true)} />}
+      {step === 1 && <Rules member={member} onNext={next} />}
+      {step === 2 && <JumpIn member={member} onNext={next} />}
+      {step === 3 && <SayHi member={member} onDone={(to) => finish(to, true)} />}
     </div>
   );
 }
@@ -123,123 +138,33 @@ function Hello({ member, onNext }: { member: Member; onNext: () => void }) {
   );
 }
 
-function MakeItYours({
-  member,
-  picked,
-  setPicked,
-  onNext,
-}: {
-  member: Member;
-  picked: World[];
-  setPicked: (next: World[]) => void;
-  onNext: () => void;
-}) {
-  const [avatar, setAvatar] = useState<string | null>(null);
-  const [bio, setBio] = useState("");
+function Rules({ member, onNext }: { member: Member; onNext: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let live = true;
-    supabase
-      .from("profiles")
-      .select("bio, avatar_path, worlds")
-      .eq("id", member.id)
-      .maybeSingle()
-      .then(({ data }) => {
-        if (!live || !data) return;
-        setBio(data.bio ?? "");
-        setAvatar(data.avatar_path ?? null);
-        if (data.worlds?.length) setPicked(data.worlds as World[]);
-      });
-    return () => {
-      live = false;
-    };
-  }, [member.id, setPicked]);
-
-  const changePhoto = async (file: File | undefined) => {
-    if (!file) return;
+  const agree = async () => {
     setBusy(true);
     setError("");
-    try {
-      const path = await uploadImage(member.id, file, 400);
-      const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", member.id);
-      if (error) throw error;
-      if (avatar) await removeImage(avatar);
-      setAvatar(path);
-    } catch {
-      setError("That photo did not upload. Use a JPG, PNG or WebP.");
-    }
+    const { data, error } = await supabase
+      .from("profiles")
+      .update({ rules_agreed_at: new Date().toISOString() })
+      .eq("id", member.id)
+      .select("id");
     setBusy(false);
-  };
-
-  const save = async () => {
-    setBusy(true);
-    const { error } = await supabase.from("profiles").update({ bio: bio.trim(), worlds: picked }).eq("id", member.id);
-    setBusy(false);
-    if (error) setError("That did not save. Try again in a moment.");
+    if (error || !data?.length) setError("That did not save. Try again in a moment.");
     else onNext();
   };
 
-  const toggle = (id: World) => setPicked(picked.includes(id) ? picked.filter((w) => w !== id) : [...picked, id]);
-
   return (
     <section className="mt-10">
-      <StepHead who="cat" title="Make it yours">
-        So the crew knows who just walked in. All of it can be changed later.
+      <StepHead who="captain" title="House rules">
+        Five of them. They are why this place stays worth coming back to.
       </StepHead>
-
-      <div className="mt-8 flex flex-wrap items-center gap-5">
-        <Avatar name={member.name} path={avatar} size="lg" />
-        <label className="btn-soft cursor-pointer">
-          {avatar ? "Change photo" : "Add a photo"}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="sr-only"
-            disabled={busy}
-            onChange={(e) => changePhoto(e.target.files?.[0])}
-          />
-        </label>
+      <div className="mt-8">
+        <HouseRules />
       </div>
-
-      <label className="mt-8 block font-semibold">
-        A line about you
-        <textarea
-          className={field}
-          rows={2}
-          maxLength={300}
-          value={bio}
-          onChange={(e) => setBio(e.target.value)}
-          placeholder="Support main. Sub over dub. Always plays the bard."
-        />
-      </label>
-
-      <fieldset className="mt-8">
-        <legend className="font-semibold">Which worlds are you into?</legend>
-        <div className="mt-3 grid gap-3 sm:grid-cols-3">
-          {worlds.map((w) => (
-            <button
-              key={w.id}
-              type="button"
-              aria-pressed={picked.includes(w.id)}
-              onClick={() => toggle(w.id)}
-              className={`card ch-${w.id} p-4 text-left transition-colors ${
-                picked.includes(w.id) ? "!border-[var(--ch)] !bg-room" : ""
-              }`}
-            >
-              <span className="chip">{channelLabel[w.id]}</span>
-              <span className="mt-2 block text-sm text-dim">{w.line}</span>
-              <span className="mt-3 block text-sm font-semibold text-ink">
-                {picked.includes(w.id) ? "Picked" : "Tap to pick"}
-              </span>
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      <button type="button" className="btn-main mt-8" onClick={save} disabled={busy}>
-        {busy ? "Saving..." : "Next"}
+      <button type="button" className="btn-main mt-8" onClick={agree} disabled={busy}>
+        {busy ? "One moment..." : "I am in"}
       </button>
       {error && (
         <p className="mt-3 text-peach" role="alert">
@@ -288,7 +213,7 @@ function QuickRate({ title, memberId }: { title: QuickTitle; memberId: string })
   );
 }
 
-function JumpIn({ member, picked, onNext }: { member: Member; picked: World[]; onNext: () => void }) {
+function JumpIn({ member, onNext }: { member: Member; onNext: () => void }) {
   const [titles, setTitles] = useState<QuickTitle[]>([]);
   const [event, setEvent] = useState<NextEvent | null>(null);
 
@@ -299,12 +224,9 @@ function JumpIn({ member, picked, onNext }: { member: Member; picked: World[]; o
       .select("slug, name, kind, channel")
       .eq("published", true)
       .order("staff_score", { ascending: false })
-      .limit(30)
+      .limit(3)
       .then(({ data }) => {
-        if (!live || !data) return;
-        const all = data as QuickTitle[];
-        const mine = all.filter((t) => picked.includes(t.channel as World));
-        setTitles([...mine, ...all.filter((t) => !mine.includes(t))].slice(0, 3));
+        if (live && data) setTitles(data as QuickTitle[]);
       });
     supabase
       .from("events")
@@ -319,7 +241,7 @@ function JumpIn({ member, picked, onNext }: { member: Member; picked: World[]; o
     return () => {
       live = false;
     };
-  }, [picked]);
+  }, []);
 
   const when =
     event &&
@@ -361,9 +283,8 @@ function JumpIn({ member, picked, onNext }: { member: Member; picked: World[]; o
   );
 }
 
-function SayHi({ member, picked, onDone }: { member: Member; picked: World[]; onDone: (to: string) => void }) {
-  const into = picked.length ? picked.map((w) => channelLabel[w].toLowerCase()).join(" and ") : "a bit of everything";
-  const [body, setBody] = useState(`New here. I'm ${member.name}, mostly into ${into}. Right now I'm into `);
+function SayHi({ member, onDone }: { member: Member; onDone: (to: string) => void }) {
+  const [body, setBody] = useState(`New here. I'm ${member.name}. Right now I'm into `);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -372,7 +293,7 @@ function SayHi({ member, picked, onDone }: { member: Member; picked: World[]; on
     setBusy(true);
     const { error } = await supabase
       .from("threads")
-      .insert({ channel: picked[0] ?? "offtopic", body: body.trim(), user_id: member.id });
+      .insert({ channel: "offtopic", body: body.trim(), user_id: member.id });
     if (error) {
       setError("That did not post. Try again, or skip it for now.");
       setBusy(false);
@@ -383,7 +304,7 @@ function SayHi({ member, picked, onDone }: { member: Member; picked: World[]; on
 
   return (
     <section className="mt-10">
-      <StepHead who="captain" title="Say hi">
+      <StepHead who="cat" title="Say hi">
         Finish the sentence and post it to the feed. The crew will find you, and a GG or two usually follows.
       </StepHead>
       <textarea
@@ -408,7 +329,7 @@ function SayHi({ member, picked, onDone }: { member: Member; picked: World[]; on
         </p>
       )}
       <p className="mt-8 text-sm text-dim">
-        You can change your photo, name and bio any time from{" "}
+        Add a photo and a line about yourself any time from{" "}
         <Link href="/account" className="text-link">
           your account
         </Link>

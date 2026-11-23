@@ -75,7 +75,14 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-dim sm:px-8">
         <p className="display text-xl text-ink">Nerddom United</p>
         <p>We die together, we respawn together, nerds for life.</p>
-        <FeedbackButton className="w-full" />
+        <p className="flex w-full flex-wrap items-center gap-x-6 gap-y-2">
+          <FeedbackButton />
+          <MemberOnly>
+            <Link href="/rules" className="text-link">
+              House rules
+            </Link>
+          </MemberOnly>
+        </p>
         <p className="w-full text-sm">
           Anime artwork and details are provided by{" "}
           <a href="https://anilist.co" className="text-link" rel="noreferrer">
