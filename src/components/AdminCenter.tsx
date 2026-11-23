@@ -390,7 +390,11 @@ export function Members() {
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
-    const { data } = await supabase.rpc("admin_members");
+    const { data, error } = await supabase.rpc("admin_members");
+    if (error) {
+      setError("The member list did not load. Reload the page to try again.");
+      return;
+    }
     setRows((data as Row[] | null) ?? []);
   }, []);
 
@@ -466,7 +470,7 @@ export function Members() {
         </p>
       )}
       {!shown ? (
-        <p className="mt-6 text-dim">Loading members...</p>
+        !error && <p className="mt-6 text-dim">Loading members...</p>
       ) : shown.length === 0 ? (
         <p className="mt-6 text-dim">No members match.</p>
       ) : (

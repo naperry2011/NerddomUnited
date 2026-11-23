@@ -46,13 +46,19 @@ async function findTarget(report: Report): Promise<Target> {
 
 export function ReportQueue() {
   const [items, setItems] = useState<{ report: Report; target: Target }[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const ask = useAsk();
 
   const load = useCallback(async () => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("reports")
       .select("id, target_type, target_id, reason, created_at, profiles(display_name)")
       .order("created_at");
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    setFailed(false);
     const reports = (data as unknown as Report[] | null) ?? [];
     setItems(await Promise.all(reports.map(async (report) => ({ report, target: await findTarget(report) }))));
   }, []);
@@ -79,6 +85,15 @@ export function ReportQueue() {
     if (!error) await dismiss(report);
   };
 
+  if (failed && items === null)
+    return (
+      <div className="mt-6">
+        <p className="text-dim">The reports did not load. Check your connection and try again.</p>
+        <button type="button" className="btn-soft mt-3" onClick={load}>
+          Try again
+        </button>
+      </div>
+    );
   if (items === null) return <p className="mt-6 text-dim">Loading...</p>;
   if (items.length === 0) return <p className="mt-6 text-dim">No open reports. All quiet.</p>;
 

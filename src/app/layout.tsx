@@ -5,10 +5,14 @@ import { BottomNav } from "@/components/BottomNav";
 import { Dialogs } from "@/components/Dialogs";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
+// This face ships in about sixty slices per weight. Preloading fetched all of
+// them on a first visit; without it the browser fetches only the slices the
+// page's letters need.
 const heading = Zen_Maru_Gothic({
   variable: "--font-heading",
   subsets: ["latin"],
   weight: ["700", "900"],
+  preload: false,
 });
 
 const hand = Caveat({

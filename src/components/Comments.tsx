@@ -39,6 +39,7 @@ export function Comments({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
   const ask = useAsk();
   const isReply = kind === "thread";
 
@@ -46,7 +47,12 @@ export function Comments({
     const query = isReply
       ? supabase.from("replies").select(fields("replies")).eq("thread_id", Number(target))
       : supabase.from("comments").select(fields("comments")).eq("target_type", kind).eq("target_slug", target);
-    const { data } = await query.order("created_at");
+    const { data, error } = await query.order("created_at");
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    setFailed(false);
     const found = (data as unknown as Omit<Row, "fans">[] | null) ?? [];
     let reactions: { reply_id: number; user_id: string }[] = [];
     if (isReply && found.length) {
@@ -101,12 +107,14 @@ export function Comments({
     });
     const body = answer?.body.trim();
     if (!body || body === row.body) return;
-    const { error } = await supabase
+    // A suspended account matches no rows and gets no error, so the saved row is asked for.
+    const { data, error } = await supabase
       .from(isReply ? "replies" : "comments")
       .update({ body })
-      .eq("id", row.id);
-    if (error) {
-      setError("That edit did not save. Try again in a moment.");
+      .eq("id", row.id)
+      .select("id");
+    if (error || !data?.length) {
+      setError("That edit did not save. A suspended account cannot edit. Otherwise, try again in a moment.");
       return;
     }
     setError("");
@@ -134,7 +142,14 @@ export function Comments({
         {heading} {shown && <span className="text-dim">{shown.length}</span>}
       </h2>
 
-      {!shown ? (
+      {failed && !shown ? (
+        <div className="mt-4">
+          <p className="text-dim">These did not load. Check your connection and try again.</p>
+          <button type="button" className="btn-soft mt-3" onClick={load}>
+            Try again
+          </button>
+        </div>
+      ) : !shown ? (
         <p className="mt-4 text-dim">Loading...</p>
       ) : shown.length === 0 ? (
         <p className="mt-4 text-dim">Nobody has said anything yet. Be the first.</p>

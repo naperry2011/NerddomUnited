@@ -46,7 +46,8 @@ async function fetchFeed(options: {
   if (options.userId) query = query.eq("user_id", options.userId);
   if (options.id) query = query.eq("id", options.id);
   if (options.before) query = query.lt("created_at", options.before);
-  const { data } = await query;
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
   const rows = (data as unknown as Row[] | null) ?? [];
   if (rows.length === 0) return [];
 
@@ -78,13 +79,19 @@ export function Feed({ limit, userId, composer }: { limit?: number; userId?: str
   const { blocked, block } = useBlocks(member?.id);
   const [items, setItems] = useState<Item[] | null>(null);
   const [more, setMore] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState<Channel | "all">("all");
   const size = limit ?? PAGE;
 
   const load = useCallback(async () => {
-    const first = await fetchFeed({ limit: size, userId, pinnedFirst: !userId });
-    setItems(first);
-    setMore(!limit && first.length === size);
+    try {
+      const first = await fetchFeed({ limit: size, userId, pinnedFirst: !userId });
+      setItems(first);
+      setMore(!limit && first.length === size);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
   }, [limit, size, userId]);
 
   useEffect(() => {
@@ -95,7 +102,13 @@ export function Feed({ limit, userId, composer }: { limit?: number; userId?: str
   const loadMore = async () => {
     const last = items?.at(-1);
     if (!last) return;
-    const next = await fetchFeed({ limit: size, userId, before: last.created_at });
+    let next: Item[];
+    try {
+      next = await fetchFeed({ limit: size, userId, before: last.created_at });
+    } catch {
+      // The button stays, so another tap tries again.
+      return;
+    }
     const have = new Set(items?.map((i) => i.id));
     setItems([...(items ?? []), ...next.filter((i) => !have.has(i.id))]);
     setMore(next.length === size);
@@ -129,7 +142,14 @@ export function Feed({ limit, userId, composer }: { limit?: number; userId?: str
         </div>
       )}
 
-      {!shown ? (
+      {failed && !shown ? (
+        <div className="card mt-8 p-7">
+          <p className="text-dim">The feed did not load. Check your connection and try again.</p>
+          <button type="button" className="btn-soft mt-4" onClick={load}>
+            Try again
+          </button>
+        </div>
+      ) : !shown ? (
         <p className="mt-8 text-dim">Loading the feed...</p>
       ) : shown.length === 0 ? (
         <div className="card mt-8 p-7 text-dim">
@@ -224,8 +244,9 @@ function FeedPost({
     if (!answer) return;
     const body = answer.body.trim();
     if (body === item.body.trim()) return;
-    const { error } = await supabase.from("threads").update({ body }).eq("id", item.id);
-    if (error) setEditFailed(true);
+    // A suspended account matches no rows and gets no error, so the saved row is asked for.
+    const { data, error } = await supabase.from("threads").update({ body }).eq("id", item.id).select("id");
+    if (error || !data?.length) setEditFailed(true);
     else {
       setEditFailed(false);
       onChange({ ...item, body, edited_at: new Date().toISOString() });
@@ -442,18 +463,36 @@ export function PostView({ id }: { id: string }) {
   const { member } = useMember();
   const { blocked, block } = useBlocks(member?.id);
   const [item, setItem] = useState<Item | null | undefined>(undefined);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const valid = /^\d+$/.test(id);
 
   useEffect(() => {
     if (!valid) return;
     let live = true;
-    fetchFeed({ limit: 1, id: Number(id) }).then((found) => {
-      if (live) setItem(found[0] ?? null);
-    });
+    fetchFeed({ limit: 1, id: Number(id) })
+      .then((found) => {
+        if (!live) return;
+        setItem(found[0] ?? null);
+        setFailed(false);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
     return () => {
       live = false;
     };
-  }, [id, valid]);
+  }, [id, valid, attempt]);
+
+  if (valid && failed && !item)
+    return (
+      <div className="card mt-8 p-7">
+        <p className="text-dim">This post did not load. Check your connection and try again.</p>
+        <button type="button" className="btn-soft mt-4" onClick={() => setAttempt((n) => n + 1)}>
+          Try again
+        </button>
+      </div>
+    );
 
   if (valid && item === undefined) return <p className="mt-8 text-dim">Loading...</p>;
 

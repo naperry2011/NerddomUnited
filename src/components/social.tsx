@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { mediaUrl } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { useAsk } from "./Dialogs";
@@ -20,8 +20,28 @@ export function Avatar({ name, path, size = "md" }: { name: string; path?: strin
   );
 }
 
-// The one reaction: GG. A count and a toggle.
-export function GgButton({ count, on, onToggle }: { count: number; on: boolean; onToggle: () => void }) {
+// The one reaction: GG. A count and a toggle. A second tap is ignored until the
+// first has been saved, so a fast double tap cannot leave the button out of step.
+export function GgButton({
+  count,
+  on,
+  onToggle,
+}: {
+  count: number;
+  on: boolean;
+  onToggle: () => void | Promise<void>;
+}) {
+  const saving = useRef(false);
+  const tap = async () => {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await onToggle();
+    } finally {
+      saving.current = false;
+    }
+  };
+
   return (
     <button
       type="button"
@@ -30,7 +50,7 @@ export function GgButton({ count, on, onToggle }: { count: number; on: boolean; 
       }`}
       aria-pressed={on}
       aria-label={on ? "Take back your GG" : "Give this a GG"}
-      onClick={onToggle}
+      onClick={tap}
     >
       GG <span className="score">{count}</span>
     </button>

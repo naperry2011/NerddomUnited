@@ -27,11 +27,19 @@ export function AccountPanel() {
     const fromHash = () => {
       if (window.location.hash === "#login") setMode("login");
     };
+    const fromHeader = (event: Event) => {
+      const wanted = (event as CustomEvent<"join" | "login">).detail;
+      setMode(wanted);
+      setError("");
+      setNotice("");
+    };
     const first = setTimeout(fromHash, 0);
     window.addEventListener("hashchange", fromHash);
+    window.addEventListener("nu-account-mode", fromHeader);
     return () => {
       clearTimeout(first);
       window.removeEventListener("hashchange", fromHash);
+      window.removeEventListener("nu-account-mode", fromHeader);
     };
   }, []);
 

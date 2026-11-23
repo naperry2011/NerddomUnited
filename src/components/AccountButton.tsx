@@ -4,6 +4,11 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useMember } from "@/lib/useMember";
 
+// The account page listens for this, because a link to the page you are already
+// on does not reload it.
+const show = (mode: "join" | "login") => () =>
+  window.dispatchEvent(new CustomEvent("nu-account-mode", { detail: mode }));
+
 export function AccountButton({ className }: { className?: string }) {
   const { member } = useMember();
 
@@ -29,6 +34,7 @@ export function AccountButton({ className }: { className?: string }) {
       {!member && (
         <Link
           href="/account#login"
+          onClick={show("login")}
           className="rounded-lg px-3 py-2 font-semibold text-dim transition-colors hover:bg-card hover:text-ink"
         >
           Log in
@@ -36,6 +42,7 @@ export function AccountButton({ className }: { className?: string }) {
       )}
       <Link
         href="/account"
+        onClick={member ? undefined : show("join")}
         className="max-w-[11rem] truncate rounded-lg bg-lavender px-5 py-2 font-semibold text-night transition-colors hover:bg-ink"
       >
         {member ? member.name : "Join"}
