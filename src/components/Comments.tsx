@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ago } from "@/lib/ago";
 import { supabase } from "@/lib/supabase";
 import { useMember } from "@/lib/useMember";
+import { useAsk } from "./Dialogs";
 import { Avatar, GgButton, ReportButton, useBlocks } from "./social";
 
 type Row = {
   id: number;
   body: string;
   created_at: string;
+  edited_at: string | null;
   user_id: string;
   profiles: { display_name: string; avatar_path: string | null } | null;
   fans: string[];
@@ -18,7 +20,7 @@ type Row = {
 
 // The relationship is named because reactions add a second path between these tables.
 const fields = (table: "comments" | "replies") =>
-  `id, body, created_at, user_id, profiles!${table}_user_id_fkey(display_name, avatar_path)`;
+  `id, body, created_at, edited_at, user_id, profiles!${table}_user_id_fkey(display_name, avatar_path)`;
 
 // Comments on a post or a title, or replies in the feed. Same list, same form.
 // Replies in the feed can also be given a GG.
@@ -37,6 +39,7 @@ export function Comments({
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const ask = useAsk();
   const isReply = kind === "thread";
 
   const load = useCallback(async () => {
@@ -90,6 +93,27 @@ export function Comments({
     if (!error) setRows((current) => current?.filter((r) => r.id !== id) ?? null);
   };
 
+  const edit = async (row: Row) => {
+    const answer = await ask({
+      title: `Edit your ${isReply ? "reply" : "comment"}`,
+      confirm: "Save",
+      fields: [{ name: "body", label: "What you said", value: row.body, multiline: true, maxLength: 2000, required: true }],
+    });
+    const body = answer?.body.trim();
+    if (!body || body === row.body) return;
+    const { error } = await supabase
+      .from(isReply ? "replies" : "comments")
+      .update({ body })
+      .eq("id", row.id);
+    if (error) {
+      setError("That edit did not save. Try again in a moment.");
+      return;
+    }
+    setError("");
+    const edited_at = new Date().toISOString();
+    setRows((current) => current?.map((r) => (r.id === row.id ? { ...r, body, edited_at } : r)) ?? null);
+  };
+
   const gg = async (row: Row) => {
     if (!member) return;
     const had = row.fans.includes(member.id);
@@ -128,6 +152,7 @@ export function Comments({
                       {name}
                     </Link>
                     , {ago(c.created_at)}
+                    {c.edited_at && ", edited"}
                   </p>
                   <p className="mt-1 whitespace-pre-line break-words leading-relaxed">{c.body}</p>
                   <div className="mt-3 flex flex-wrap items-center gap-4">
@@ -144,6 +169,11 @@ export function Comments({
                     {member && !mine && (
                       <button type="button" className="text-link text-sm" onClick={() => block(c.user_id)}>
                         Block
+                      </button>
+                    )}
+                    {mine && (
+                      <button type="button" className="text-link text-sm" onClick={() => edit(c)}>
+                        Edit
                       </button>
                     )}
                     {(mine || (member && member.role !== "member")) && (

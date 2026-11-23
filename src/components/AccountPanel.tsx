@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { explainAuthError } from "@/lib/authErrors";
 import { removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useMember } from "@/lib/useMember";
@@ -13,7 +14,7 @@ const field = "mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 
 export function AccountPanel() {
   const router = useRouter();
   const { member, ready } = useMember();
-  const [mode, setMode] = useState<"join" | "login">("join");
+  const [mode, setMode] = useState<"join" | "login" | "forgot">("join");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -27,7 +28,13 @@ export function AccountPanel() {
     setNotice("");
     setBusy(true);
 
-    if (mode === "join") {
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/account/reset`,
+      });
+      if (error) setError(explainAuthError(error));
+      else setNotice(`If ${email} has an account, a reset link is on its way. It can take a minute.`);
+    } else if (mode === "join") {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -36,17 +43,23 @@ export function AccountPanel() {
           emailRedirectTo: `${window.location.origin}/account`,
         },
       });
-      if (error) setError(error.message);
+      if (error) setError(explainAuthError(error));
       else if (!data.session) {
-        setNotice(`Check ${email} for a confirmation link. Open it and you are in.`);
+        setNotice(`Check ${email} for a confirmation link. Open it and you are in. Look in spam if it is not there.`);
         setPassword("");
       }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setError(error.message);
+      if (error) setError(explainAuthError(error));
     }
 
     setBusy(false);
+  };
+
+  const switchTo = (next: "join" | "login" | "forgot") => {
+    setMode(next);
+    setError("");
+    setNotice("");
   };
 
   // First time in: new members go through the welcome before the settings form.
@@ -62,13 +75,19 @@ export function AccountPanel() {
   return (
     <div className="card max-w-xl p-7 sm:p-9">
       <div className="flex gap-2" role="group" aria-label="Create an account or log in">
-        <button type="button" className="tab" aria-pressed={mode === "join"} onClick={() => setMode("join")}>
+        <button type="button" className="tab" aria-pressed={mode === "join"} onClick={() => switchTo("join")}>
           Create account
         </button>
-        <button type="button" className="tab" aria-pressed={mode === "login"} onClick={() => setMode("login")}>
+        <button type="button" className="tab" aria-pressed={mode !== "join"} onClick={() => switchTo("login")}>
           Log in
         </button>
       </div>
+
+      {mode === "forgot" && (
+        <p className="mt-6 text-dim">
+          Enter the email you signed up with. We will send a link that lets you choose a new password.
+        </p>
+      )}
 
       <form onSubmit={submit} className="mt-6 grid gap-5">
         {mode === "join" && (
@@ -97,23 +116,43 @@ export function AccountPanel() {
             autoComplete="email"
           />
         </label>
-        <label className="font-semibold">
-          Password
-          <input
-            className={field}
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            minLength={8}
-            autoComplete={mode === "join" ? "new-password" : "current-password"}
-          />
-          {mode === "join" && <span className="mt-2 block text-sm font-normal text-dim">At least 8 characters.</span>}
-        </label>
+        {mode !== "forgot" && (
+          <label className="font-semibold">
+            Password
+            <input
+              className={field}
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              minLength={8}
+              autoComplete={mode === "join" ? "new-password" : "current-password"}
+            />
+            {mode === "join" && <span className="mt-2 block text-sm font-normal text-dim">At least 8 characters.</span>}
+          </label>
+        )}
 
-        <button type="submit" className="btn-main justify-self-start" disabled={busy}>
-          {busy ? "One moment..." : mode === "join" ? "Create account" : "Log in"}
-        </button>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <button type="submit" className="btn-main" disabled={busy}>
+            {busy
+              ? "One moment..."
+              : mode === "join"
+                ? "Create account"
+                : mode === "forgot"
+                  ? "Send reset link"
+                  : "Log in"}
+          </button>
+          {mode === "login" && (
+            <button type="button" className="text-link" onClick={() => switchTo("forgot")}>
+              Forgot password?
+            </button>
+          )}
+          {mode === "forgot" && (
+            <button type="button" className="text-link" onClick={() => switchTo("login")}>
+              Back to log in
+            </button>
+          )}
+        </div>
 
         <p className="min-h-6" aria-live="polite">
           {error && <span className="text-peach">{error}</span>}
@@ -272,6 +311,9 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
           <button type="button" className="btn-soft" onClick={() => supabase.auth.signOut()}>
             Sign out
           </button>
+          <Link href="/account/reset" className="text-link self-center">
+            Change password
+          </Link>
         </div>
         <p className="min-h-6 text-dim" aria-live="polite">
           {message}

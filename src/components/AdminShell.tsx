@@ -18,6 +18,7 @@ const sections = [
   { href: "/admin", label: "Overview", hint: "How the community is doing" },
   { href: "/admin/members", label: "Members", hint: "Roles, suspensions, removals" },
   { href: "/admin/tools", label: "Tools", hint: "Announcements and pinned posts" },
+  { href: "/admin/feedback", label: "Feedback", hint: "What testers are telling you" },
   { href: "/admin/log", label: "Audit log", hint: "Every admin action", ownerOnly: true },
 ];
 

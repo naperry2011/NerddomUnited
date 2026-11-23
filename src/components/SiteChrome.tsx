@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AccountButton } from "./AccountButton";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { Character } from "./Character";
+import { FeedbackButton } from "./FeedbackButton";
 
 const nav = [
   { href: "/news", label: "News" },
@@ -19,9 +20,10 @@ export async function SiteHeader() {
     <header className="border-b border-card-edge/60">
       {announcement && <AnnouncementBar key={announcement.id} {...announcement} />}
       <p className="bg-room px-5 py-1.5 text-center text-sm text-dim">
-        <span className="sm:hidden">Preview build. News, reviews and events are samples.</span>
+        <span className="sm:hidden">Test build. News, reviews and events are samples.</span>
         <span className="hidden sm:inline">
-          Preview build. News posts, reviews and events are sample content. Accounts and the feed are real.
+          Test build. News posts, reviews and events are samples. Accounts and the feed are real. Found a problem?
+          Use Send feedback at the bottom of the page.
         </span>
       </p>
       <nav
@@ -66,6 +68,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-dim sm:px-8">
         <p className="display text-xl text-ink">Nerddom United</p>
         <p>We die together, we respawn together, nerds for life.</p>
+        <FeedbackButton className="w-full" />
         <p className="w-full text-sm">
           Anime artwork and details are provided by{" "}
           <a href="https://anilist.co" className="text-link" rel="noreferrer">

@@ -15,6 +15,10 @@ type Field = {
   required?: boolean;
   maxLength?: number;
   mustEqual?: string;
+  /** A tall box for longer writing. */
+  multiline?: boolean;
+  /** Turns the field into a pick-one list. */
+  options?: { value: string; label: string }[];
 };
 type Request = {
   title: string;
@@ -81,18 +85,43 @@ export function Dialogs({ children }: { children: ReactNode }) {
             {request.fields?.map((f, i) => (
               <label key={f.name} className="font-semibold">
                 {f.label}
-                <input
-                  className="mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim"
-                  type={f.type ?? "text"}
-                  min={f.type === "number" ? 1 : undefined}
-                  value={values[f.name] ?? ""}
-                  placeholder={f.placeholder}
-                  required={f.required}
-                  maxLength={f.maxLength}
-                  autoFocus={i === 0}
-                  autoComplete={f.type === "password" ? "current-password" : "off"}
-                  onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
-                />
+                {f.options ? (
+                  <select
+                    className="mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim"
+                    value={values[f.name] ?? ""}
+                    onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                  >
+                    {f.options.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : f.multiline ? (
+                  <textarea
+                    className="mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim"
+                    rows={5}
+                    value={values[f.name] ?? ""}
+                    placeholder={f.placeholder}
+                    required={f.required}
+                    maxLength={f.maxLength}
+                    autoFocus={i === 0}
+                    onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                  />
+                ) : (
+                  <input
+                    className="mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim"
+                    type={f.type ?? "text"}
+                    min={f.type === "number" ? 1 : undefined}
+                    value={values[f.name] ?? ""}
+                    placeholder={f.placeholder}
+                    required={f.required}
+                    maxLength={f.maxLength}
+                    autoFocus={i === 0}
+                    autoComplete={f.type === "password" ? "current-password" : "off"}
+                    onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+                  />
+                )}
               </label>
             ))}
             <div className="flex flex-wrap justify-end gap-3">

@@ -20,6 +20,7 @@ type Row = {
   body: string;
   image_path: string | null;
   pinned: boolean;
+  edited_at: string | null;
   user_id: string;
   created_at: string;
   profiles: { display_name: string; avatar_path: string | null } | null;
@@ -27,7 +28,7 @@ type Row = {
 type Item = Row & { replies: number; fans: string[] };
 
 const fields =
-  "id, channel, title, body, image_path, pinned, user_id, created_at, profiles!threads_user_id_fkey(display_name, avatar_path)";
+  "id, channel, title, body, image_path, pinned, edited_at, user_id, created_at, profiles!threads_user_id_fkey(display_name, avatar_path)";
 const channels: Channel[] = ["gaming", "anime", "tabletop", "offtopic"];
 const field = "w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
 const PAGE = 20;
@@ -189,6 +190,7 @@ function FeedPost({
   const mine = member?.id === item.user_id;
   const canRemove = mine || (!!member && member.role !== "member");
   const [needLogin, setNeedLogin] = useState(false);
+  const [editFailed, setEditFailed] = useState(false);
   const ask = useAsk();
 
   const gg = async () => {
@@ -202,6 +204,32 @@ function FeedPost({
   const pin = async () => {
     const { error } = await supabase.from("threads").update({ pinned: !item.pinned }).eq("id", item.id);
     if (!error) onChange({ ...item, pinned: !item.pinned });
+  };
+
+  const edit = async () => {
+    const answer = await ask({
+      title: "Edit your post",
+      confirm: "Save",
+      fields: [
+        {
+          name: "body",
+          label: "Your post",
+          value: item.body,
+          multiline: true,
+          maxLength: 5000,
+          required: !item.image_path,
+        },
+      ],
+    });
+    if (!answer) return;
+    const body = answer.body.trim();
+    if (body === item.body.trim()) return;
+    const { error } = await supabase.from("threads").update({ body }).eq("id", item.id);
+    if (error) setEditFailed(true);
+    else {
+      setEditFailed(false);
+      onChange({ ...item, body, edited_at: new Date().toISOString() });
+    }
   };
 
   const remove = async () => {
@@ -226,7 +254,10 @@ function FeedPost({
           <Link href={`/members/${item.user_id}`} className="font-semibold text-ink hover:underline">
             {name}
           </Link>
-          <p className="text-sm text-dim">{ago(item.created_at)}</p>
+          <p className="text-sm text-dim">
+            {ago(item.created_at)}
+            {item.edited_at && ", edited"}
+          </p>
         </div>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-4">
           {item.pinned && <span className="text-sm font-semibold text-butter">Pinned</span>}
@@ -272,6 +303,11 @@ function FeedPost({
               {item.pinned ? "Unpin" : "Pin"}
             </button>
           )}
+          {mine && (
+            <button type="button" className="text-link text-sm" onClick={edit}>
+              Edit
+            </button>
+          )}
           {canRemove && (
             <button type="button" className="text-link text-sm" onClick={remove}>
               Remove
@@ -279,6 +315,11 @@ function FeedPost({
           )}
         </span>
       </div>
+      {editFailed && (
+        <p className="mt-3 text-sm text-peach" role="alert">
+          That edit did not save. A suspended account cannot edit. Otherwise, try again in a moment.
+        </p>
+      )}
       {needLogin && !member && (
         <p className="mt-3 text-sm text-dim">
           <Link href="/account" className="text-link">
