@@ -5,7 +5,7 @@ import { PageIntro } from "@/components/SiteChrome";
 import { getArt } from "@/lib/art";
 import { getTitles } from "@/lib/content";
 
-// Members only: the gate in the root layout holds this page back for visitors.
+// Members only: the layout of this folder holds the page back for visitors.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Ratings | Nerddom United" };

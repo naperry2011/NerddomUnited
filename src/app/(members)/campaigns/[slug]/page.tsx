@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { EventCard } from "@/components/cards";
 import { getCampaign, getCampaigns, getEvents } from "@/lib/content";
 
-// Members only: the gate in the root layout holds this page back for visitors.
+// Members only: the layout of this folder holds the page back for visitors.
 export const instant = false;
 
 type Props = { params: Promise<{ slug: string }> };

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageIntro } from "@/components/SiteChrome";
 import { StaffDesk } from "@/components/StaffDesk";
 
-// Members only: the gate in the root layout holds this page back for visitors.
+// Members only: the layout of this folder holds the page back for visitors.
 export const instant = false;
 
 export const metadata: Metadata = { title: "Staff desk | Nerddom United", robots: { index: false } };

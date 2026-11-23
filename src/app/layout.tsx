@@ -3,7 +3,6 @@ import { Caveat, Cormorant_Garamond, Hanken_Grotesk, Zen_Maru_Gothic } from "nex
 import "./globals.css";
 import { BottomNav } from "@/components/BottomNav";
 import { Dialogs } from "@/components/Dialogs";
-import { MemberGate } from "@/components/MemberGate";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
 const heading = Zen_Maru_Gothic({
@@ -53,7 +52,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <div className="public-chrome">
             <SiteHeader />
           </div>
-          <MemberGate>{children}</MemberGate>
+          {children}
           <div className="public-chrome">
             <SiteFooter />
             <BottomNav />

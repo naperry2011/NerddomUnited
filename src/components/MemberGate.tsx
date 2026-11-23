@@ -1,19 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useMember } from "@/lib/useMember";
 
-// Everything except the landing page and the account pages is for members.
-// The command center has its own stricter gate.
-const open = new Set(["/", "/account", "/account/reset"]);
-
-function Gate({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
+// Wraps the members only pages (see app/(members)/layout.tsx). It decides by
+// who is signed in and never by the page address: on the live server a page
+// can report a different address for itself while it is being rebuilt.
+export function MemberGate({ children }: { children: ReactNode }) {
   const { member, ready } = useMember();
 
-  if (open.has(pathname) || pathname.startsWith("/admin")) return <>{children}</>;
   if (!ready) return <div className="min-h-[60vh]" />;
   if (member) return <>{children}</>;
 
@@ -35,13 +31,5 @@ function Gate({ children }: { children: ReactNode }) {
         </div>
       </div>
     </main>
-  );
-}
-
-export function MemberGate({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={<div className="min-h-[60vh]" />}>
-      <Gate>{children}</Gate>
-    </Suspense>
   );
 }
