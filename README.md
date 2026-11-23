@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://nerddom-united.vercel.app">
+<a href="https://www.nerddomunited.com">
   <img src="docs/readme/home-desktop.webp" alt="The Nerddom United home page: the headline We die together, we respawn together, beside the community seal, under a dusk sky" width="100%">
 </a>
 
@@ -11,7 +11,7 @@
 A home of our own for people who game, watch anime and roll dice.<br>
 Our feed, our scores, our game nights. No ads. No algorithm.
 
-[![Live site](https://img.shields.io/badge/Live-nerddom--united.vercel.app-f4b77e?style=for-the-badge&labelColor=2b2439)](https://nerddom-united.vercel.app)
+[![Live site](https://img.shields.io/badge/Live-nerddomunited.com-f4b77e?style=for-the-badge&labelColor=2b2439)](https://www.nerddomunited.com)
 &nbsp;
 ![Next.js](https://img.shields.io/badge/Next.js-16.4-aab4f0?style=for-the-badge&labelColor=2b2439)
 ![React](https://img.shields.io/badge/React-19-aab4f0?style=for-the-badge&labelColor=2b2439)
