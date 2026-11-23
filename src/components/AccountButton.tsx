@@ -26,6 +26,14 @@ export function AccountButton({ className }: { className?: string }) {
           Log out
         </button>
       )}
+      {!member && (
+        <Link
+          href="/account#login"
+          className="rounded-lg px-3 py-2 font-semibold text-dim transition-colors hover:bg-card hover:text-ink"
+        >
+          Log in
+        </Link>
+      )}
       <Link
         href="/account"
         className="max-w-[11rem] truncate rounded-lg bg-lavender px-5 py-2 font-semibold text-night transition-colors hover:bg-ink"

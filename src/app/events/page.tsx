@@ -5,6 +5,9 @@ import { ChannelFilter } from "@/components/ChannelFilter";
 import { PageIntro } from "@/components/SiteChrome";
 import { getCampaigns, getEvents } from "@/lib/content";
 
+// Members only: the gate in the root layout holds this page back for visitors.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Events | Nerddom United" };
 
 export default async function EventsPage() {

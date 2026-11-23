@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
+import { useMember } from "@/lib/useMember";
 
-// Phone navigation: a bar at the bottom, within reach of a thumb. The app
-// will use the same five destinations.
+// Phone navigation for members: a bar at the bottom, within reach of a thumb.
+// The app uses the same five destinations.
 const items = [
   { href: "/", label: "Home", icon: "M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" },
   {
@@ -63,12 +64,14 @@ function Bar({ pathname }: { pathname: string | null }) {
 }
 
 function Tracked() {
-  return <Bar pathname={usePathname()} />;
+  const pathname = usePathname();
+  const { member } = useMember();
+  return member ? <Bar pathname={pathname} /> : null;
 }
 
 export function BottomNav() {
   return (
-    <Suspense fallback={<Bar pathname={null} />}>
+    <Suspense fallback={null}>
       <Tracked />
     </Suspense>
   );

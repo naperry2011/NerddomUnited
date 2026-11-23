@@ -6,6 +6,9 @@ import { getArt } from "@/lib/art";
 import { getPosts } from "@/lib/content";
 import { getHeadlines } from "@/lib/feeds";
 
+// Members only: the gate in the root layout holds this page back for visitors.
+export const instant = false;
+
 export const metadata: Metadata = { title: "News | Nerddom United" };
 
 export default async function NewsPage() {

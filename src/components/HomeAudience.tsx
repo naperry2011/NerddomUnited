@@ -21,16 +21,28 @@ export function HeroActions() {
           Join the crew
         </Link>
       )}
-      <Link href="/ratings" className="btn-soft">
-        See the ratings
-      </Link>
+      {member ? (
+        <Link href="/ratings" className="btn-soft">
+          See the ratings
+        </Link>
+      ) : (
+        <Link href="/account#login" className="btn-soft">
+          Log in
+        </Link>
+      )}
     </div>
   );
 }
 
+// Waits for the session check, so a member never sees a flash of the landing page.
 export function VisitorOnly({ children }: { children: ReactNode }) {
+  const { member, ready } = useMember();
+  return ready && !member ? <>{children}</> : null;
+}
+
+export function MemberOnly({ children }: { children: ReactNode }) {
   const { member } = useMember();
-  return member ? null : <>{children}</>;
+  return member ? <>{children}</> : null;
 }
 
 type Seat = { event_slug: string; events: { title: string; starts_at: string } | null };

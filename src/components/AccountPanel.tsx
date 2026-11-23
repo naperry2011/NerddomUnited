@@ -22,6 +22,19 @@ export function AccountPanel() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // A "Log in" link elsewhere on the site lands here with #login.
+  useEffect(() => {
+    const fromHash = () => {
+      if (window.location.hash === "#login") setMode("login");
+    };
+    const first = setTimeout(fromHash, 0);
+    window.addEventListener("hashchange", fromHash);
+    return () => {
+      clearTimeout(first);
+      window.removeEventListener("hashchange", fromHash);
+    };
+  }, []);
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");

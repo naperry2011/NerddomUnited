@@ -5,6 +5,7 @@ import { AccountButton } from "./AccountButton";
 import { AnnouncementBar } from "./AnnouncementBar";
 import { Character } from "./Character";
 import { FeedbackButton } from "./FeedbackButton";
+import { MemberOnly } from "./HomeAudience";
 
 const nav = [
   { href: "/news", label: "News" },
@@ -20,11 +21,15 @@ export async function SiteHeader() {
     <header className="border-b border-card-edge/60">
       {announcement && <AnnouncementBar key={announcement.id} {...announcement} />}
       <p className="bg-room px-5 py-1.5 text-center text-sm text-dim">
-        <span className="sm:hidden">Test build. News, reviews and events are samples.</span>
-        <span className="hidden sm:inline">
-          Test build. News posts, reviews and events are samples. Accounts and the feed are real. Found a problem?
-          Use Send feedback at the bottom of the page.
-        </span>
+        Test build.
+        <MemberOnly>
+          <span className="sm:hidden"> News, reviews and events are samples.</span>
+          <span className="hidden sm:inline">
+            {" "}
+            News posts, reviews and events are samples. Accounts and the feed are real. Found a problem? Use Send
+            feedback at the bottom of the page.
+          </span>
+        </MemberOnly>
       </p>
       <nav
         aria-label="Main"
@@ -34,18 +39,20 @@ export async function SiteHeader() {
           Nerddom United
         </Link>
         <AccountButton className="sm:order-3" />
-        <ul className="ml-auto hidden gap-1 font-semibold sm:order-2 sm:flex">
-          {nav.map((item) => (
-            <li key={item.href}>
-              <Link
-                href={item.href}
-                className="block rounded-lg px-3 py-2 text-dim transition-colors hover:bg-card hover:text-ink sm:px-4"
-              >
-                {item.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <MemberOnly>
+          <ul className="ml-auto hidden gap-1 font-semibold sm:order-2 sm:flex">
+            {nav.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="block rounded-lg px-3 py-2 text-dim transition-colors hover:bg-card hover:text-ink sm:px-4"
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </MemberOnly>
       </nav>
     </header>
   );

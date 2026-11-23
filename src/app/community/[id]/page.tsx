@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PostView } from "@/components/Feed";
 
+// Members only: the gate in the root layout holds this page back for visitors.
+export const instant = false;
+
 type Props = { params: Promise<{ id: string }> };
 
 export const metadata: Metadata = { title: "Post | Nerddom United" };

@@ -3,15 +3,15 @@ import Link from "next/link";
 import { Chip, EventCard, PostCard, Scores, TitleCard } from "@/components/cards";
 import { Cover } from "@/components/Cover";
 import { Feed } from "@/components/Feed";
-import { HeroActions, MemberWelcome, VisitorOnly } from "@/components/HomeAudience";
+import { CrewPulse } from "@/components/CrewPulse";
+import { HeroActions, MemberOnly, MemberWelcome, VisitorOnly } from "@/components/HomeAudience";
 import { Poll } from "@/components/Poll";
 import { RateIt } from "@/components/RateIt";
 import { Seal } from "@/components/Seal";
 import { SealStage } from "@/components/SealStage";
 import { Character } from "@/components/Character";
-import { Avatar } from "@/components/social";
 import { getArt } from "@/lib/art";
-import { getEvents, getNewFaces, getPoll, getPosts, getPulse, getTitles } from "@/lib/content";
+import { getEvents, getPoll, getPosts, getTitles } from "@/lib/content";
 
 function SectionHead({ title, href, link }: { title: string; href?: string; link?: string }) {
   return (
@@ -27,14 +27,12 @@ function SectionHead({ title, href, link }: { title: string; href?: string; link
 }
 
 export default async function Home() {
-  const [art, ranked, posts, events, poll, pulse, faces] = await Promise.all([
+  const [art, ranked, posts, events, poll] = await Promise.all([
     getArt(),
     getTitles(),
     getPosts(),
     getEvents(),
     getPoll(),
-    getPulse(),
-    getNewFaces(),
   ]);
   const featured = ranked.find((t) => art[t.slug]?.banner) ?? ranked.at(0);
   const featuredArt = featured && art[featured.slug];
@@ -43,13 +41,7 @@ export default async function Home() {
   const restPosts = posts.slice(1);
   const pick = ranked.find((t) => t.channel === "gaming") ?? ranked.at(0);
 
-  // Only numbers worth showing: a pulse reading "1 member" helps nobody.
-  const counts = [
-    pulse.members >= 5 ? `${pulse.members} members` : null,
-    pulse.postsThisWeek >= 1
-      ? `${pulse.postsThisWeek} ${pulse.postsThisWeek === 1 ? "post" : "posts"} this week`
-      : null,
-  ].filter((s) => s !== null);
+  const nextUp = events.at(0);
 
   return (
     <main>
@@ -66,22 +58,6 @@ export default async function Home() {
             No ads, no algorithm.
           </p>
           <HeroActions />
-          {(pulse.next || counts.length > 0) && (
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              {pulse.next && (
-                <Link href="/events" className="card lift flex flex-wrap items-baseline gap-x-2 px-4 py-2.5">
-                  <span className="text-sm text-dim">Next up</span>
-                  <span className="font-semibold">{pulse.next.title}</span>
-                  <span className="text-sm text-peach">{pulse.next.when}</span>
-                </Link>
-              )}
-              {counts.map((c) => (
-                <span key={c} className="rounded-xl border border-card-edge px-4 py-2.5 text-dim">
-                  {c}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
         <SealStage className="mx-auto w-full max-w-[24rem] lg:max-w-none">
           <Seal />
@@ -89,25 +65,13 @@ export default async function Home() {
       </section>
       </div>
 
+      {/* Everything from here to the note is for members. Visitors get the landing page only. */}
+      <MemberOnly>
       <div className="-mt-12">
         <MemberWelcome />
       </div>
 
-      {faces.length > 0 && (
-        <section className="mx-auto max-w-6xl px-5 pb-12 pt-14 sm:px-8">
-          <h2 className="chip !text-2xl">Just joined. Say hi.</h2>
-          <ul className="mt-4 flex flex-wrap gap-3">
-            {faces.map((f) => (
-              <li key={f.id}>
-                <Link href={`/members/${f.id}`} className="card lift flex items-center gap-3 py-2 pl-2 pr-4">
-                  <Avatar name={f.name} path={f.avatar} />
-                  <span className="font-semibold">{f.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <CrewPulse next={nextUp ? { title: nextUp.title, when: `${nextUp.weekday}, ${nextUp.time}` } : null} />
 
       {featured && (
         <section className="mx-auto max-w-6xl px-5 sm:px-8">
@@ -208,9 +172,11 @@ export default async function Home() {
         </div>
       </section>
 
+      </MemberOnly>
+
       <VisitorOnly>
         {/* Draft wording for Perry to edit. */}
-        <section className="mx-auto max-w-3xl px-5 pt-24 sm:px-8">
+        <section className="mx-auto max-w-3xl px-5 pt-16 sm:px-8">
           <h2 className="display text-4xl sm:text-5xl">Why we built this</h2>
           <div className="prose mt-6">
             <p>

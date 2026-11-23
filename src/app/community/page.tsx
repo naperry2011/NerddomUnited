@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Feed } from "@/components/Feed";
 import { PageIntro } from "@/components/SiteChrome";
 
+// Members only: the gate in the root layout holds this page back for visitors.
+export const instant = false;
+
 export const metadata: Metadata = { title: "Community | Nerddom United" };
 
 export default function CommunityPage() {
