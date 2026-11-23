@@ -109,6 +109,7 @@ export function RateIt({
           <>
             <span className="score text-2xl text-mint">{shown}</span>{" "}
             <span className="text-ink">{reactions[shown]}</span>
+            {saved > 0 && shown === saved && <span className="text-sm text-dim"> Tap it again to remove it.</span>}
           </>
         ) : (
           <span className="text-dim">Tap a number. Your score joins the community score.</span>

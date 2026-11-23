@@ -227,29 +227,36 @@ function FeedPost({
   };
 
   const edit = async () => {
-    const answer = await ask({
-      title: "Edit your post",
-      confirm: "Save",
-      fields: [
-        {
-          name: "body",
-          label: "Your post",
-          value: item.body,
-          multiline: true,
-          maxLength: 5000,
-          required: !item.image_path,
-        },
-      ],
-    });
-    if (!answer) return;
-    const body = answer.body.trim();
-    if (body === item.body.trim()) return;
-    // A suspended account matches no rows and gets no error, so the saved row is asked for.
-    const { data, error } = await supabase.from("threads").update({ body }).eq("id", item.id).select("id");
-    if (error || !data?.length) setEditFailed(true);
-    else {
-      setEditFailed(false);
-      onChange({ ...item, body, edited_at: new Date().toISOString() });
+    // If the save fails the box opens again with what was typed, so nothing is lost.
+    let typed = item.body;
+    for (;;) {
+      const answer = await ask({
+        title: "Edit your post",
+        body: typed === item.body ? undefined : "That edit did not save. Your changes are still here.",
+        confirm: "Save",
+        fields: [
+          {
+            name: "body",
+            label: "Your post",
+            value: typed,
+            multiline: true,
+            maxLength: 5000,
+            required: !item.image_path,
+          },
+        ],
+      });
+      if (!answer) return;
+      const body = answer.body.trim();
+      if (body === item.body.trim()) return;
+      // A suspended account matches no rows and gets no error, so the saved row is asked for.
+      const { data, error } = await supabase.from("threads").update({ body }).eq("id", item.id).select("id");
+      if (!error && data?.length) {
+        setEditFailed(false);
+        onChange({ ...item, body, edited_at: new Date().toISOString() });
+        return;
+      }
+      setEditFailed(true);
+      typed = body;
     }
   };
 
@@ -483,6 +490,11 @@ export function PostView({ id }: { id: string }) {
       live = false;
     };
   }, [id, valid, attempt]);
+
+  const author = item?.profiles?.display_name;
+  useEffect(() => {
+    if (author) document.title = `Post by ${author} | Nerddom United`;
+  }, [author]);
 
   if (valid && failed && !item)
     return (

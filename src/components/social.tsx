@@ -70,18 +70,29 @@ export function ReportButton({
   const ask = useAsk();
 
   const report = async () => {
-    const answer = await ask({
-      title: "Report this to staff",
-      body: "Staff will see your note and take a look. The person you report is not told who sent it.",
-      confirm: "Send report",
-      fields: [{ name: "reason", label: "What is wrong with it?", required: true, maxLength: 500 }],
-    });
-    const reason = answer?.reason.trim();
-    if (!reason) return;
-    const { error } = await supabase
-      .from("reports")
-      .insert({ user_id: memberId, target_type: type, target_id: id, reason: reason.slice(0, 500) });
-    setState(!error || error.code === "23505" ? "sent" : "failed");
+    // If the send fails the box opens again with what was typed, so nothing is lost.
+    let typed = "";
+    for (;;) {
+      const answer = await ask({
+        title: "Report this to staff",
+        body: typed
+          ? "That report did not send. Your note is still here. Try again."
+          : "Staff will see your note and take a look. The person you report is not told who sent it.",
+        confirm: "Send report",
+        fields: [{ name: "reason", label: "What is wrong with it?", value: typed, required: true, maxLength: 500 }],
+      });
+      const reason = answer?.reason.trim();
+      if (!reason) return;
+      const { error } = await supabase
+        .from("reports")
+        .insert({ user_id: memberId, target_type: type, target_id: id, reason: reason.slice(0, 500) });
+      if (!error || error.code === "23505") {
+        setState("sent");
+        return;
+      }
+      setState("failed");
+      typed = reason;
+    }
   };
 
   if (state === "sent") return <span className="text-sm text-mint">Reported. Staff will take a look.</span>;

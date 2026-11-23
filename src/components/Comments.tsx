@@ -92,6 +92,13 @@ export function Comments({
   };
 
   const remove = async (id: number) => {
+    const sure = await ask({
+      title: `Remove this ${isReply ? "reply" : "comment"}?`,
+      body: "It is deleted for everyone. This cannot be undone.",
+      confirm: "Remove",
+      danger: true,
+    });
+    if (!sure) return;
     const { error } = await supabase
       .from(isReply ? "replies" : "comments")
       .delete()
@@ -100,26 +107,34 @@ export function Comments({
   };
 
   const edit = async (row: Row) => {
-    const answer = await ask({
-      title: `Edit your ${isReply ? "reply" : "comment"}`,
-      confirm: "Save",
-      fields: [{ name: "body", label: "What you said", value: row.body, multiline: true, maxLength: 2000, required: true }],
-    });
-    const body = answer?.body.trim();
-    if (!body || body === row.body) return;
-    // A suspended account matches no rows and gets no error, so the saved row is asked for.
-    const { data, error } = await supabase
-      .from(isReply ? "replies" : "comments")
-      .update({ body })
-      .eq("id", row.id)
-      .select("id");
-    if (error || !data?.length) {
-      setError("That edit did not save. A suspended account cannot edit. Otherwise, try again in a moment.");
-      return;
+    // If the save fails the box opens again with what was typed, so nothing is lost.
+    let typed = row.body;
+    let failedOnce = false;
+    for (;;) {
+      const answer = await ask({
+        title: `Edit your ${isReply ? "reply" : "comment"}`,
+        body: failedOnce
+          ? "That edit did not save. A suspended account cannot edit. Otherwise, try again in a moment."
+          : undefined,
+        confirm: "Save",
+        fields: [{ name: "body", label: "What you said", value: typed, multiline: true, maxLength: 2000, required: true }],
+      });
+      const body = answer?.body.trim();
+      if (!body || body === row.body) return;
+      // A suspended account matches no rows and gets no error, so the saved row is asked for.
+      const { data, error } = await supabase
+        .from(isReply ? "replies" : "comments")
+        .update({ body })
+        .eq("id", row.id)
+        .select("id");
+      if (!error && data?.length) {
+        const edited_at = new Date().toISOString();
+        setRows((current) => current?.map((r) => (r.id === row.id ? { ...r, body, edited_at } : r)) ?? null);
+        return;
+      }
+      typed = body;
+      failedOnce = true;
     }
-    setError("");
-    const edited_at = new Date().toISOString();
-    setRows((current) => current?.map((r) => (r.id === row.id ? { ...r, body, edited_at } : r)) ?? null);
   };
 
   const gg = async (row: Row) => {

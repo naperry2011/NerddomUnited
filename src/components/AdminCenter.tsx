@@ -494,7 +494,8 @@ export function Members() {
                   </div>
                 </div>
                 <p className="basis-56 text-sm text-dim">
-                  {row.posts} posts, {row.replies} replies, {row.ratings} ratings
+                  {row.posts} {row.posts === 1 ? "post" : "posts"}, {row.replies}{" "}
+                  {row.replies === 1 ? "reply" : "replies"}, {row.ratings} {row.ratings === 1 ? "rating" : "ratings"}
                   <span className="block">
                     {row.last_active ? `Last active ${ago(row.last_active)}` : "No activity yet"}
                   </span>

@@ -222,12 +222,23 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    const wanted = draft.trim();
+    if (wanted.length < 2) {
+      setMessage("Use a display name of at least 2 letters or numbers.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase
       .from("profiles")
-      .update({ display_name: draft.trim(), bio: bio.trim(), favorites: favorites.trim() })
+      .update({ display_name: wanted, bio: bio.trim(), favorites: favorites.trim() })
       .eq("id", id);
-    setMessage(error ? `That did not save: ${error.message}` : "Profile saved.");
+    if (error) setMessage("That did not save. Try again in a moment.");
+    else {
+      setDraft(wanted);
+      setMessage("Profile saved.");
+      // The header and this page read the name from the same place.
+      window.dispatchEvent(new Event("nu-profile-changed"));
+    }
     setBusy(false);
   };
 

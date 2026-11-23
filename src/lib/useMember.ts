@@ -51,9 +51,16 @@ export function useMember() {
       setTimeout(() => load(session?.user ?? null), 0);
     });
 
+    // Saving a profile announces itself, so the name shown elsewhere catches up.
+    const refresh = () => {
+      supabase.auth.getSession().then(({ data }) => load(data.session?.user ?? null));
+    };
+    window.addEventListener("nu-profile-changed", refresh);
+
     return () => {
       live = false;
       data.subscription.unsubscribe();
+      window.removeEventListener("nu-profile-changed", refresh);
     };
   }, []);
 

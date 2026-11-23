@@ -44,11 +44,17 @@ export function Welcome() {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<World[]>([]);
 
+  // Decided once, when the page opens: finishing the flow below must not trip it.
+  const [arrivedDone, setArrivedDone] = useState<boolean | null>(null);
+  if (ready && member && arrivedDone === null) setArrivedDone(member.onboarded);
+  const alreadyDone = arrivedDone === true;
+
   useEffect(() => {
     if (ready && !member) router.replace("/account");
-  }, [ready, member, router]);
+    else if (alreadyDone) router.replace("/community");
+  }, [ready, member, alreadyDone, router]);
 
-  if (!member) return <p className="text-dim">One moment...</p>;
+  if (!member || alreadyDone) return <p className="text-dim">One moment...</p>;
 
   // welcome_step records how far each member got, for the admin's funnel.
   const finish = async (to: string, completed = false) => {
@@ -61,6 +67,8 @@ export function Welcome() {
       .from("profiles")
       .update({ welcome_step: step + 1 })
       .eq("id", member.id)
+      // Only ever forwards: reloading mid-flow must not lower the furthest step reached.
+      .lt("welcome_step", step + 1)
       .then(() => {});
     setStep(step + 1);
   };

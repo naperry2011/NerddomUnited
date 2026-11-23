@@ -243,7 +243,7 @@ export function StaffDesk() {
       </div>
       {section ? <Manager key={section.table} section={section} member={member} /> : <ReportQueue />}
       <p className="mt-10 max-w-2xl text-sm text-dim">
-        Changes reach the public pages within a couple of minutes. Campaign pages are edited in the Supabase table
+        Changes reach the site within a couple of minutes. Campaign pages are edited in the Supabase table
         editor for now.
       </p>
     </>

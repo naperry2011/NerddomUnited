@@ -116,8 +116,7 @@ export default async function Home() {
             <p className="chip">The crew</p>
             <h3 className="display mt-1 text-2xl">On Discord</h3>
             <p className="mt-3 leading-relaxed text-dim">
-              Voice chat, game night and the watch parties all happen in the server. A live count of
-              who is online shows here once the Discord connection is set up.
+              Voice chat, game night and the watch parties all happen in the server.
             </p>
             </div>
           </aside>

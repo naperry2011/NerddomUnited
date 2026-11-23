@@ -28,6 +28,11 @@ export function MemberProfile({ id }: { id: string }) {
   const [ratings, setRatings] = useState<Rating[]>([]);
   const valid = /^[0-9a-f-]{36}$/i.test(id);
 
+  const shownName = profile?.display_name;
+  useEffect(() => {
+    if (shownName) document.title = `${shownName} | Nerddom United`;
+  }, [shownName]);
+
   useEffect(() => {
     if (!valid) return;
     let live = true;

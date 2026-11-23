@@ -37,6 +37,18 @@ export const metadata: Metadata = {
   description:
     "Gaming, anime and tabletop news, ratings and events from the Nerddom United community. We die together, we respawn together, nerds for life.",
   appleWebApp: { capable: true, title: "Nerddom", statusBarStyle: "black-translucent" },
+  // What a link to the site looks like when it is pasted into Discord or a text.
+  metadataBase: new URL("https://www.nerddomunited.com"),
+  openGraph: {
+    type: "website",
+    siteName: "Nerddom United",
+    title: "Nerddom United",
+    description:
+      "A home for people who game, watch anime and roll dice. We die together, we respawn together, nerds for life.",
+    url: "/",
+    images: [{ url: "/brand/nu-seal.jpg", width: 650, height: 650, alt: "The Nerddom United seal" }],
+  },
+  twitter: { card: "summary" },
 };
 
 export const viewport: Viewport = {
