@@ -82,6 +82,10 @@ export function SiteFooter() {
               House rules
             </Link>
           </MemberOnly>
+          {/* Open to everyone: visitors need to read it before they join. */}
+          <Link href="/privacy" className="text-link">
+            Privacy
+          </Link>
         </p>
         <p className="w-full text-sm">
           Anime artwork and details are provided by{" "}

@@ -209,6 +209,16 @@ export function AccountPanel() {
           {error && <span className="text-peach">{error}</span>}
           {notice && <span className="text-mint">{notice}</span>}
         </p>
+        {mode === "join" && (
+          <p className="text-sm text-dim">
+            You must be 18 or older to join. By creating an account you agree to how we handle your data, set out on
+            the{" "}
+            <Link href="/privacy" className="text-link">
+              privacy page
+            </Link>
+            .
+          </p>
+        )}
       </form>
     </div>
   );
