@@ -128,13 +128,25 @@ export function useBlocks(memberId?: string) {
     if (!memberId) return;
     const sure = await ask({
       title: "Block this member?",
-      body: "You will stop seeing their posts and replies. You can unblock them from their profile.",
+      body: "You will stop seeing their posts and replies. To undo it, open your account and look under Blocked members.",
       confirm: "Block",
       danger: true,
     });
     if (!sure) return;
     const { error } = await supabase.from("blocks").insert({ user_id: memberId, blocked_id: otherId });
-    if (!error) setBlocked((current) => new Set(current).add(otherId));
+    if (!error) {
+      setBlocked((current) => new Set(current).add(otherId));
+      return;
+    }
+    // The database refuses a block on staff, admins and the owner.
+    await ask({
+      title: error.code === "42501" ? "Staff cannot be blocked" : "That did not work",
+      body:
+        error.code === "42501"
+          ? "Staff post things every member needs to see. If one of them is the problem, use Send feedback at the bottom of the page."
+          : "Try again in a moment.",
+      confirm: "OK",
+    });
   };
 
   const unblock = async (otherId: string) => {

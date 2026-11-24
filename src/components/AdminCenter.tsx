@@ -415,7 +415,24 @@ export function Members() {
     await load();
   };
 
-  const setRole = (row: Row, role: string) => run(supabase.rpc("admin_set_role", { target: row.id, new_role: role }));
+  // A role is real power, and the dropdown is one slip away from the wrong one.
+  const setRole = async (row: Row, role: string) => {
+    if (role === row.role) return;
+    const gains =
+      role === "admin"
+        ? "They will be able to open the command center, suspend and remove members, and post announcements."
+        : role === "staff"
+          ? "They will be able to open the staff desk, publish posts, reviews and events, and remove anyone's content."
+          : "They will lose the staff desk and any moderation powers.";
+    const sure = await ask({
+      title: `Make ${row.name} ${role === "admin" ? "an admin" : role === "staff" ? "staff" : "a regular member"}?`,
+      body: `${gains} Members can no longer block them once they are staff. This is recorded in the audit log.`,
+      confirm: "Change role",
+      danger: role !== "member",
+    });
+    if (!sure) return;
+    await run(supabase.rpc("admin_set_role", { target: row.id, new_role: role }));
+  };
 
   const suspend = async (row: Row) => {
     const answer = await ask({

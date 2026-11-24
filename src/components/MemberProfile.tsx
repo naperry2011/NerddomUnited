@@ -101,7 +101,9 @@ export function MemberProfile({ id }: { id: string }) {
               Edit profile
             </Link>
           ) : (
-            member && (
+            member &&
+            // Staff cannot be blocked. An old block can still be undone.
+            (isBlocked || profile.role === "member") && (
               <button
                 type="button"
                 className="btn-soft"

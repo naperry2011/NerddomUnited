@@ -14,13 +14,13 @@ type Row = {
   created_at: string;
   edited_at: string | null;
   user_id: string;
-  profiles: { display_name: string; avatar_path: string | null } | null;
+  profiles: { display_name: string; avatar_path: string | null; role: string } | null;
   fans: string[];
 };
 
 // The relationship is named because reactions add a second path between these tables.
 const fields = (table: "comments" | "replies") =>
-  `id, body, created_at, edited_at, user_id, profiles!${table}_user_id_fkey(display_name, avatar_path)`;
+  `id, body, created_at, edited_at, user_id, profiles!${table}_user_id_fkey(display_name, avatar_path, role)`;
 
 // Comments on a post or a title, or replies in the feed. Same list, same form.
 // Replies in the feed can also be given a GG.
@@ -196,7 +196,7 @@ export function Comments({
                     {member && !mine && (
                       <ReportButton type={isReply ? "reply" : "comment"} id={c.id} memberId={member.id} />
                     )}
-                    {member && !mine && (
+                    {member && !mine && (c.profiles?.role ?? "member") === "member" && (
                       <button type="button" className="text-link text-sm" onClick={() => block(c.user_id)}>
                         Block
                       </button>

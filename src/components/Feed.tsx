@@ -23,12 +23,12 @@ type Row = {
   edited_at: string | null;
   user_id: string;
   created_at: string;
-  profiles: { display_name: string; avatar_path: string | null } | null;
+  profiles: { display_name: string; avatar_path: string | null; role: string } | null;
 };
 type Item = Row & { replies: number; fans: string[] };
 
 const fields =
-  "id, channel, title, body, image_path, pinned, edited_at, user_id, created_at, profiles!threads_user_id_fkey(display_name, avatar_path)";
+  "id, channel, title, body, image_path, pinned, edited_at, user_id, created_at, profiles!threads_user_id_fkey(display_name, avatar_path, role)";
 const channels: Channel[] = ["gaming", "anime", "tabletop", "offtopic"];
 const field = "w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
 const PAGE = 20;
@@ -321,7 +321,7 @@ function FeedPost({
         )}
         <span className="ml-auto flex flex-wrap items-center gap-4">
           {member && !mine && <ReportButton type="thread" id={item.id} memberId={member.id} />}
-          {member && !mine && (
+          {member && !mine && (item.profiles?.role ?? "member") === "member" && (
             <button type="button" className="text-link text-sm" onClick={onBlock}>
               Block
             </button>

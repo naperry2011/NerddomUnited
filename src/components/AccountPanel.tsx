@@ -7,6 +7,7 @@ import { explainAuthError } from "@/lib/authErrors";
 import { removeImage, uploadImage } from "@/lib/media";
 import { supabase } from "@/lib/supabase";
 import { isAdmin, useMember } from "@/lib/useMember";
+import { BlockedList } from "./BlockedList";
 import { CheckEmail } from "./CheckEmail";
 import { Avatar } from "./social";
 
@@ -289,6 +290,7 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
   };
 
   return (
+    <>
     <div className="card max-w-xl p-7 sm:p-9">
       <div className="flex flex-wrap items-center gap-5">
         <Avatar name={name} path={avatar} size="lg" />
@@ -381,5 +383,7 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
         </p>
       </form>
     </div>
+    <BlockedList memberId={id} />
+    </>
   );
 }
