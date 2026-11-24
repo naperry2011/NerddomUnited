@@ -81,6 +81,7 @@ export function CheckEmail({
         <li>It can take a minute to arrive.</li>
         <li>Not there? Look in spam or promotions.</li>
         <li>Opened it on another device? Come back here and press the button below.</li>
+        <li>Joined with this email before? No new link is sent. Go back and log in instead.</li>
       </ul>
 
       <div className="mt-7 flex flex-wrap items-center gap-3">

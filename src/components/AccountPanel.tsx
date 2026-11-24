@@ -71,7 +71,17 @@ export function AccountPanel() {
         },
       });
       if (error) setError(explainAuthError(error));
-      else if (!data.session) setWaiting(true);
+      else if (!data.session) {
+        // For an email that already has an account, the login system answers as
+        // if it worked and sends nothing, so the person would wait for an email
+        // that never comes. The stand-in user it returns has no sign-in
+        // methods attached, which is how it is told apart here.
+        if (data.user?.identities?.length === 0) {
+          setMode("login");
+          setPassword("");
+          setError("There is already an account with that email. Log in here, or use Forgot password.");
+        } else setWaiting(true);
+      }
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) setError(explainAuthError(error));
