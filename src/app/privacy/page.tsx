@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageIntro } from "@/components/SiteChrome";
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ export default function PrivacyPage() {
             <li>We collect what you give us to run your account and show your posts to other members.</li>
             <li>No ads. No tracking across other sites or apps. We do not sell or rent your data to anyone.</li>
             <li>Only signed-in members can see profiles and posts.</li>
-            <li>You can ask us to delete your account and everything in it at any time.</li>
+            <li>You can delete your account and everything in it yourself, at any time.</li>
             <li>Nerddom United is for adults. You must be 18 or older to join.</li>
           </Items>
         </div>
@@ -163,7 +164,15 @@ export default function PrivacyPage() {
 
         <Part title="Deleting your account and your choices">
           <p>
-            To delete your account and everything in it, email{" "}
+            To delete your account and everything in it, open Your account on the website or in the app and choose
+            Delete my account. It takes effect straight away. The steps, and what is removed, are on the{" "}
+            <Link href="/account/delete" className="text-link">
+              delete your account page
+            </Link>
+            .
+          </p>
+          <p>
+            If you cannot log in, email{" "}
             <a href={`mailto:${CONTACT}`} className="text-link">
               {CONTACT}
             </a>{" "}

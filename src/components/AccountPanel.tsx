@@ -9,6 +9,7 @@ import { supabase } from "@/lib/supabase";
 import { isAdmin, useMember } from "@/lib/useMember";
 import { BlockedList } from "./BlockedList";
 import { CheckEmail } from "./CheckEmail";
+import { DeleteAccount } from "./DeleteAccount";
 import { Avatar } from "./social";
 
 const field = "mt-2 w-full rounded-lg border border-card-edge bg-room px-4 py-3 text-ink placeholder:text-dim";
@@ -394,6 +395,7 @@ function SignedIn({ id, name, role }: { id: string; name: string; role: string }
       </form>
     </div>
     <BlockedList memberId={id} />
+    <DeleteAccount memberId={id} name={name} role={role} />
     </>
   );
 }

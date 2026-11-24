@@ -17,6 +17,7 @@ export function WelcomeNudge() {
     if (!pending) return;
     const path = window.location.pathname;
     if (path === "/welcome" || path.startsWith("/admin") || path.startsWith("/account/reset")) return;
+    if (path === "/privacy" || path === "/account/delete") return;
     router.replace("/welcome");
   }, [pending, router]);
 
