@@ -1,6 +1,6 @@
 # Data Flow: Nerddom United website
 
-Generated: 2026-11-23 | commit f6807ac | by /code-map
+Generated: 2026-11-23 | commit a35f871 | by /code-map
 
 ## Staff content to pages
 
@@ -41,6 +41,14 @@ Transport: supabase-js auth calls
 Processor: Supabase Auth, then trigger `private.handle_new_user` creates the `profiles` row; errors mapped by src/lib/authErrors.ts
 Storage: `auth.users`, `public.profiles`, session in browser localStorage (per site address)
 Downstream Consumers: useMember hook, every client widget
+
+## Email confirmation
+
+Source: AccountPanel sign-up, then CheckEmail
+Transport: Supabase Auth email through Resend SMTP, link back to `/account`; `auth.resend` for another copy
+Processor: the link signs the browser in and other open tabs pick it up; "I have confirmed" logs in with the password held in memory. A repeat sign-up is recognised by a returned user with no identities.
+Storage: `auth.users`
+Downstream Consumers: useMember, then the welcome
 
 ## Password reset
 
@@ -94,7 +102,7 @@ Downstream Consumers: cached loaders in src/lib/content.ts (visible after cache 
 
 Source: ReportButton (members), ReportQueue (staff)
 Transport: supabase-js from the browser
-Processor: RLS (insert own, staff read and clear), audit triggers on removals
+Processor: RLS (insert own, staff read and clear; blocks on staff are refused), audit triggers on removals of someone else's content
 Storage: `reports`, `admin_audit`
 Downstream Consumers: staff desk Reports tab, command center Overview and Audit log
 
@@ -119,5 +127,13 @@ Downstream Consumers: AdminCenter Insights and Members
 Source: Welcome component
 Transport: supabase-js profile updates
 Processor: column-level grants on `profiles`
-Storage: `profiles.welcome_step`, `profiles.onboarded_at`, `profiles.worlds`
-Downstream Consumers: AccountPanel redirect, `admin_stats` funnel
+Storage: `profiles.welcome_step`, `profiles.rules_agreed_at`, `profiles.onboarded_at`
+Downstream Consumers: WelcomeNudge (any page) and AccountPanel redirects, `admin_stats` funnel, the phone app's gate
+
+## Account deletion
+
+Source: DeleteAccount on the account page (and the phone app)
+Transport: Storage file removal, then supabase-js RPC `delete_my_account`, member JWT
+Processor: security definer SQL deletes the caller's own `auth.users` row, refuses the owner, writes one audit line
+Storage: cascades through `profiles` to everything the member made
+Downstream Consumers: command center Audit log

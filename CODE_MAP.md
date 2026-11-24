@@ -1,10 +1,10 @@
 # Code Map: Nerddom United website
 
-Generated: 2026-11-23 | commit f6807ac | by /code-map
+Generated: 2026-11-23 | commit a35f871 | by /code-map
 
 Next.js 16 App Router site. All paths are under `src/` unless they start with `supabase/` or `public/`.
 The phone app is a separate repo (`NerddomUnitedApp`, at `C:\dev\nerddom-united-app`) sharing the same Supabase project.
-Visitors see the landing page and the account pages only. Everything else is for signed-in members.
+Visitors see the landing page, the account pages, the privacy page and the account deletion steps. Everything else is for signed-in members.
 
 ## Site shell and look
 
@@ -20,6 +20,7 @@ Supporting Files:
 * components/AnnouncementBar.tsx
 * components/Dialogs.tsx (in-page confirm and prompt, `useAsk`)
 * app/manifest.ts, app/robots.ts, app/not-found.tsx, public/grain.svg
+* app/privacy/page.tsx (public privacy page)
 * next.config.ts (image hosts, security headers)
 
 ## Members only gate
@@ -136,9 +137,14 @@ Primary Files:
 * lib/useMember.ts (signed-in member, role, `isAdmin`)
 * lib/authErrors.ts (auth error codes to plain sentences)
 * components/AccountPanel.tsx, app/account/page.tsx (join, log in, forgot password, profile)
+* components/CheckEmail.tsx (after sign-up: resend, change email, "I have confirmed")
 * components/ResetPassword.tsx, app/account/reset/page.tsx
+* components/BlockedList.tsx, components/DeleteAccount.tsx (sections of the account page)
+* app/account/delete/page.tsx (public steps for deleting an account)
 * components/MemberProfile.tsx, app/(members)/members/[id]/page.tsx
-* components/Welcome.tsx, app/(members)/welcome/page.tsx
+* components/Welcome.tsx, app/(members)/welcome/page.tsx (hello, house rules, first actions, first post)
+* components/WelcomeNudge.tsx (sends unfinished members to the welcome, mounted in the root layout)
+* lib/rules.ts, components/HouseRules.tsx, app/(members)/rules/page.tsx (the house rules)
 
 * lib/founding.ts (founding member window)
 * supabase/emails/confirm-signup.html, supabase/emails/reset-password.html
@@ -173,7 +179,7 @@ Primary Files:
 * app/admin/layout.tsx, app/admin/page.tsx, members/, tools/, feedback/, log/
 
 External Integrations:
-* Supabase RPC: `admin_stats`, `admin_members`, `admin_set_role`, `admin_remove_member`
+* Supabase RPC: `admin_stats`, `admin_members`, `admin_set_role`, `admin_remove_member`; members call `delete_my_account`
 
 ## Database
 
@@ -186,5 +192,8 @@ Primary Files:
 * supabase/migrations/20261120000000_owner_and_audit.sql (owner role, audit log, admin gate)
 * supabase/migrations/20261121000000_edits_and_feedback.sql (editing own posts, feedback table)
 * supabase/migrations/20261122000000_members_only.sql (member data readable by members only)
+* supabase/migrations/20261123000000_house_rules.sql (when a member agreed to the rules)
+* supabase/migrations/20261124000000_staff_cannot_be_blocked.sql (block rule, cleanup on promotion)
+* supabase/migrations/20261125000000_delete_my_account.sql (self-serve account deletion)
 * supabase/seed.sql
 * Applied by hand in the Supabase SQL Editor, in the order above. Shared with the phone app.

@@ -1,12 +1,12 @@
 # Entry Points: Nerddom United website
 
-Generated: 2026-11-23 | commit f6807ac | by /code-map
+Generated: 2026-11-23 | commit a35f871 | by /code-map
 
 ## Root layout
 
 Path: src/app/layout.tsx
-Responsibility: Wraps every route. Loads fonts and global CSS, sets metadata and the share preview, mounts the dialog provider, header, footer and phone nav.
-Invokes: SiteHeader, SiteFooter, BottomNav, Dialogs
+Responsibility: Wraps every route. Loads fonts and global CSS, sets metadata and the share preview, mounts the dialog provider, the welcome nudge, header, footer and phone nav.
+Invokes: SiteHeader, SiteFooter, BottomNav, Dialogs, WelcomeNudge
 Depends On: src/app/globals.css, src/lib/content.ts (announcement)
 
 ## Landing page and member home
@@ -19,9 +19,16 @@ Depends On: Supabase (publishable key), IGDB, AniList
 ## Account pages (open to visitors)
 
 Path: src/app/account/page.tsx, src/app/account/reset/page.tsx
-Responsibility: Join, log in, forgot password, new password, profile editing.
-Invokes: AccountPanel, ResetPassword
+Responsibility: Join, check your email, log in, forgot password, new password, profile editing, blocked list, account deletion.
+Invokes: AccountPanel (CheckEmail, BlockedList, DeleteAccount), ResetPassword
 Depends On: src/lib/supabase.ts, src/lib/useMember.ts, src/lib/authErrors.ts
+
+## Public information pages
+
+Path: src/app/privacy/page.tsx, src/app/account/delete/page.tsx
+Responsibility: Static pages open to everyone: the privacy policy and the steps for deleting an account. Their addresses are given to app stores.
+Invokes: PageIntro
+Depends On: none
 
 ## Members layout
 
@@ -39,7 +46,7 @@ Depends On: Supabase (publishable key), IGDB, AniList, RSS feeds
 
 ## Member pages driven from the browser
 
-Path: src/app/(members)/community/**, members/[id]/page.tsx, welcome/page.tsx, staff/page.tsx
+Path: src/app/(members)/community/**, members/[id]/page.tsx, welcome/page.tsx, rules/page.tsx, staff/page.tsx
 Responsibility: Thin server pages that mount a client component which reads and writes Supabase as the member.
 Invokes: Feed, PostView, MemberProfile, Welcome, StaffDesk
 Depends On: src/lib/supabase.ts, src/lib/useMember.ts
@@ -61,7 +68,7 @@ Depends On: IGDB, AniList, src/lib/content.ts (title list)
 ## Metadata routes
 
 Path: src/app/manifest.ts, src/app/robots.ts, src/app/icon.png, src/app/apple-icon.png
-Responsibility: Web app manifest, icons, and a robots file that allows the landing page only.
+Responsibility: Web app manifest, icons, and a robots file that allows the landing page, the privacy page and the deletion steps.
 Invokes: none
 Depends On: public/icons/
 

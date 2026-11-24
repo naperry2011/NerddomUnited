@@ -1,6 +1,6 @@
 # Import Graph Summary: Nerddom United website
 
-Generated: 2026-11-23 | commit f6807ac | by /code-map
+Generated: 2026-11-23 | commit a35f871 | by /code-map
 
 Paths are under `src/`. No circular imports were found.
 
@@ -23,6 +23,7 @@ Paths are under `src/`. No circular imports were found.
 * lib/media.ts (image upload and URLs)
 * lib/authErrors.ts (AccountPanel, ResetPassword)
 * lib/ago.ts (relative time)
+* lib/rules.ts (the house rules; the phone app keeps its own copy in lib/rules.dart)
 
 ## Layering
 
@@ -34,6 +35,7 @@ Paths are under `src/`. No circular imports were found.
 
 * `nu-account-mode` (window event): AccountButton tells AccountPanel which form to show
 * `nu-profile-changed` (window event): AccountPanel tells every useMember instance to reload the profile
+* Supabase's cross-tab session sync: opening the confirmation link in one tab signs in a tab waiting on CheckEmail
 
 ## Potential Refactor Risk Areas
 
@@ -41,6 +43,7 @@ Paths are under `src/`. No circular imports were found.
 * lib/useMember.ts (the `Member` shape and role strings are read in many components; role names must match the database check constraint; each caller creates its own subscription)
 * lib/content.ts (runs as an anonymous visitor, so it can only read what the members only migration leaves open; errors thrown inside cached loaders fail prerendering)
 * app/(members)/ (the folder is the gate: a page placed outside it is visible to visitors)
+* components/WelcomeNudge.tsx (redirects from every page; its skip list of paths must include any page an unfinished member needs to reach)
 * components/AdminCenter.tsx (four sections in one file, coupled to the JSON shapes returned by the `admin_stats` and `admin_members` SQL functions)
 * components/Feed.tsx and components/Comments.tsx (PostgREST embeds name the foreign key, e.g. `profiles!threads_user_id_fkey`; they depend on constraint names in the migrations)
 * components/seal-paths.ts (generated data also copied into the phone app; not for hand edits)

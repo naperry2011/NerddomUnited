@@ -1,6 +1,6 @@
 # Feature Boundaries: Nerddom United website
 
-Generated: 2026-11-23 | commit f6807ac | by /code-map
+Generated: 2026-11-23 | commit a35f871 | by /code-map
 
 ## Staff content loaders (lib/content.ts)
 
@@ -30,11 +30,11 @@ Does NOT Own: permission enforcement (the database does), profile editing UI
 Communicates With: Supabase Auth, `profiles`, every client component
 Isolation Level: Moderate
 
-## Accounts, profiles, onboarding (AccountPanel, ResetPassword, MemberProfile, Welcome)
+## Accounts, profiles, onboarding (AccountPanel, CheckEmail, ResetPassword, MemberProfile, Welcome, WelcomeNudge, BlockedList, DeleteAccount)
 
-Owns: sign up, log in, forgot and reset password forms, profile editing, avatar upload, the welcome steps, founding member rule
-Does NOT Own: role changes, suspensions, sending email (Supabase and Resend)
-Communicates With: Supabase Auth, `profiles`, Storage, Feed (profile posts)
+Owns: sign up, the check your email screen, log in, forgot and reset password forms, profile editing, avatar upload, the welcome steps and the nudge into them, the house rules text, the blocked list, self-serve account deletion, founding member rule
+Does NOT Own: role changes, suspensions, sending email (Supabase and Resend), the deletion itself (SQL function)
+Communicates With: Supabase Auth, `profiles`, `blocks`, Storage, RPC `delete_my_account`, Feed (profile posts)
 Isolation Level: Moderate
 
 ## Feed and conversation (Feed, Comments, social)
@@ -93,9 +93,16 @@ Does NOT Own: where they appear (pages decide)
 Communicates With: globals.css keyframes, home page, footer, Welcome, account page
 Isolation Level: Strong
 
+## Public information pages (app/privacy, app/account/delete)
+
+Owns: the privacy policy and the account deletion steps, as static text
+Does NOT Own: any data or behaviour; they describe what other parts do and must be kept in step with them
+Communicates With: nothing
+Isolation Level: Strong
+
 ## Database (supabase/)
 
-Owns: schema, row level security including the members only rule, roles and the admin gate, edit guards, audit triggers, storage policies, seed content, email templates
+Owns: schema, row level security including the members only rule and the staff block rule, roles and the admin gate, edit guards, audit triggers, account deletion, storage policies, seed content, email templates
 Does NOT Own: applying itself (run by hand), any UI
 Communicates With: the website and the separate phone app, both by table, column and function name
 Isolation Level: Strong
